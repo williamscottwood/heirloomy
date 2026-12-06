@@ -1,0 +1,100 @@
+# Project: Photo Description App
+
+A subscription app where users take a photo and describe it by typing or by
+speaking (voice is transcribed to text). Clients: iOS, Android, and a website,
+all sharing one account and one subscription.
+
+## Stack
+
+- Monorepo (pnpm workspaces)
+  - `apps/mobile`: Expo (React Native), TypeScript
+  - `apps/web`: Next.js (App Router), TypeScript
+  - `packages/shared`: shared types, Supabase client, validation schemas
+- Backend: Supabase (Auth, Postgres, Storage, Edge Functions)
+- Subscriptions: RevenueCat as the source of truth for entitlements
+  - Mobile: Apple/Google in-app purchase. Web: Stripe (via RevenueCat).
+- Speech-to-text: Deepgram Nova-3, pre-recorded endpoint (one request per
+  clip, no streaming), called only from an Edge Function. API key is the
+  Edge Function secret `DEEPGRAM_API_KEY`.
+
+## Data model
+
+`entries`
+- `id` uuid, primary key
+- `user_id` uuid, references auth.users
+- `image_path` text (path in the private storage bucket)
+- `description` text
+- `source` text, either `typed` or `voice`
+- `created_at` timestamptz
+
+## Architecture rules
+
+- TypeScript strict mode everywhere. No `any` without a comment explaining why.
+- Shared types and the Supabase client live in `packages/shared`. Do not
+  duplicate them in the apps.
+- All data access goes through Supabase with Row Level Security enabled. Users
+  can only read and write their own rows and their own storage files.
+- Never trust the client. Anything that costs money or is paid-only (like
+  transcription) runs in an Edge Function that checks the user's session first.
+- API keys and secrets live only in Edge Function secrets or server-side env
+  vars. Never put them in client code or commit them.
+- The photo bucket is private. Serve photos with short-lived signed URLs.
+- Voice flow: client records audio, uploads it to the transcription Edge
+  Function, the function returns text, the user edits it, then saves. Never
+  auto-save a transcript without the user seeing it.
+- Keep transcription behind one function, `transcribe(audio) -> text`, so the
+  provider can be swapped by editing a single file.
+- Paid features are gated by a server-side entitlement check. Until billing is
+  built, use a stub function `hasActiveSubscription(userId)` that returns true.
+
+## Conventions
+
+- Small, focused commits. One logical change per commit.
+- Database changes go in Supabase migration files, never by hand in the
+  dashboard.
+- Prefer boring, well-documented libraries. Before adding a dependency, say
+  why it is needed.
+- Check current official docs for Expo, Supabase, and RevenueCat rather than
+  relying on memory, since their APIs change quickly.
+- Keep UI plain and functional for now. No design polish during the prototype.
+
+## Commands (update as the project grows)
+
+- Install: `pnpm install`
+- Local Supabase: `pnpm db:start`, `pnpm db:reset` (needs Docker and the Supabase CLI)
+- Mobile: `pnpm mobile` (Expo). Add Expo packages with `npx expo install <pkg>`, not `pnpm add`.
+- Web: `pnpm web` (Next.js)
+- Type check everything: `pnpm typecheck`
+
+## Framework notes
+
+Expo and Next.js ship breaking changes often. Before writing framework code,
+read `apps/mobile/AGENTS.md` and `apps/web/AGENTS.md` and check the current
+official docs for the installed versions. Do not rely on memory.
+
+## Environment variables
+
+- Mobile: `apps/mobile/.env` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
+- Web: `apps/web/.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
+- Edge Functions: `supabase/functions/.env` (`DEEPGRAM_API_KEY`)
+- Only publishable keys go in client apps. Templates are the `.env.example` files.
+
+## Current phase: Phase 1 (prototype core loop)
+
+1. Monorepo scaffold
+2. Supabase project, `entries` table, RLS, private photo bucket
+3. Email auth on mobile and web
+4. Mobile: take photo, type description, save, list entries
+5. Web: log in and view the same entries
+
+## Out of scope for now
+
+Billing and paywall, Sign in with Apple/Google, account deletion, push
+notifications, store submission, UI polish. These come in later phases.
+
+## How to work with me
+
+- For anything non-trivial, propose a short plan first and wait for approval.
+- After each step, tell me exactly how to run and verify it.
+- If a requirement here conflicts with a request, flag the conflict instead of
+  silently picking one.
