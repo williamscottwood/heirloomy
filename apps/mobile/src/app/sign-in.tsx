@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ActivityIndicator, Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 
 import { DEV_MENU_TOP_SPACE } from "../devSpacing";
 import { supabase } from "../lib/supabase";
+import { AppButton, AppText, FONT_SIZE } from "../ui";
 
 // No navigation here: when sign-in succeeds the session changes and the
 // guard in _layout.tsx switches to the signed-in screens automatically.
@@ -53,10 +54,10 @@ export default function SignIn() {
         autoComplete="password"
         textContentType="password"
       />
-      <Button title="Sign in" onPress={() => run("sign-in")} disabled={!canSubmit} />
-      <Button title="Create account" onPress={() => run("sign-up")} disabled={!canSubmit} />
+      <AppButton title="Sign in" onPress={() => run("sign-in")} disabled={!canSubmit} />
+      <AppButton title="Create account" onPress={() => run("sign-up")} disabled={!canSubmit} />
       {busy && <ActivityIndicator />}
-      {message && <Text>{message}</Text>}
+      {message && <AppText>{message}</AppText>}
     </View>
   );
 }
@@ -74,6 +75,6 @@ const styles = StyleSheet.create({
     borderColor: "#ccc",
     borderRadius: 6,
     padding: 12,
-    fontSize: 16,
+    fontSize: FONT_SIZE.input,
   },
 });

@@ -12,14 +12,12 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Button,
   Image,
   KeyboardAvoidingView,
   Linking,
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from "react-native";
@@ -28,6 +26,7 @@ import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { saveEntry } from "../../lib/entries";
 import { transcribeRecording } from "../../lib/transcription";
+import { AppButton, AppText, FONT_SIZE } from "../../ui";
 
 type PhotoSource = "camera" | "library";
 type VoiceStatus = "idle" | "recording" | "transcribing";
@@ -189,14 +188,14 @@ export default function NewEntry() {
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.row}>
-          <Button title="Take photo" onPress={() => pickPhoto("camera")} disabled={busy} />
-          <Button title="Choose photo" onPress={() => pickPhoto("library")} disabled={busy} />
+          <AppButton title="Take photo" onPress={() => pickPhoto("camera")} disabled={busy} />
+          <AppButton title="Choose photo" onPress={() => pickPhoto("library")} disabled={busy} />
         </View>
 
         {photoUri ? (
           <Image source={{ uri: photoUri }} style={styles.preview} resizeMode="contain" />
         ) : (
-          <Text style={styles.placeholder}>No photo yet</Text>
+          <AppText muted style={styles.placeholder}>No photo yet</AppText>
         )}
 
         <TextInput
@@ -211,25 +210,25 @@ export default function NewEntry() {
 
         {voiceStatus === "recording" ? (
           <View style={styles.recordRow}>
-            <Text>
+            <AppText>
               Recording {formatDuration(recorderState.durationMillis)} /{" "}
               {formatDuration(MAX_RECORDING_MS)}
-            </Text>
-            <Button title="Stop" onPress={() => void finishRecording()} />
+            </AppText>
+            <AppButton title="Stop" onPress={() => void finishRecording()} />
           </View>
         ) : voiceStatus === "transcribing" ? (
           <View style={styles.recordRow}>
             <ActivityIndicator />
-            <Text>Transcribing...</Text>
+            <AppText>Transcribing...</AppText>
           </View>
         ) : (
-          <Button title="Record description" onPress={startRecording} disabled={saving} />
+          <AppButton title="Record description" onPress={startRecording} disabled={saving} />
         )}
 
-        <Button title={saving ? "Saving..." : "Save"} onPress={save} disabled={!canSave} />
+        <AppButton title={saving ? "Saving..." : "Save"} onPress={save} disabled={!canSave} />
         {saving && <ActivityIndicator />}
-        {message && <Text>{message}</Text>}
-        {needsSettings && <Button title="Open Settings" onPress={() => Linking.openSettings()} />}
+        {message && <AppText>{message}</AppText>}
+        {needsSettings && <AppButton title="Open Settings" onPress={() => Linking.openSettings()} />}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -238,11 +237,11 @@ export default function NewEntry() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
-  row: { flexDirection: "row", justifyContent: "space-around" },
+  row: { gap: 12 },
   recordRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   // Tall enough that portrait photos fill the screen width.
   preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
-  placeholder: { textAlign: "center", paddingVertical: 40, color: "#666" },
+  placeholder: { textAlign: "center", paddingVertical: 40 },
   input: {
     borderWidth: 1,
     borderColor: "#ccc",
@@ -250,6 +249,6 @@ const styles = StyleSheet.create({
     padding: 12,
     minHeight: 100,
     textAlignVertical: "top",
-    fontSize: 16,
+    fontSize: FONT_SIZE.input,
   },
 });

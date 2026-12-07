@@ -4,18 +4,17 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Button,
   Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
 } from "react-native";
 
 import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
 import { getEntry, removeEntry, updateDescription, type EntryWithPhoto } from "../../../lib/entries";
+import { AppButton, AppText, FONT_SIZE } from "../../../ui";
 
 export default function EntryScreen() {
   const router = useRouter();
@@ -96,11 +95,11 @@ export default function EntryScreen() {
             {entry.photoUrl ? (
               <Image source={{ uri: entry.photoUrl }} style={styles.preview} resizeMode="contain" />
             ) : (
-              <Text style={styles.placeholder}>Photo unavailable</Text>
+              <AppText muted style={styles.placeholder}>Photo unavailable</AppText>
             )}
-            <Text style={styles.meta}>
+            <AppText muted>
               {new Date(entry.created_at).toLocaleString()} · {entry.source}
-            </Text>
+            </AppText>
             <TextInput
               style={styles.input}
               value={description}
@@ -109,11 +108,11 @@ export default function EntryScreen() {
               maxLength={MAX_DESCRIPTION_LENGTH}
               editable={!busy}
             />
-            <Button title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
-            <Button title="Delete entry" color="#c00" onPress={confirmDelete} disabled={busy} />
+            <AppButton title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
+            <AppButton title="Delete entry" color="#c00" onPress={confirmDelete} disabled={busy} />
           </>
         )}
-        {message && <Text>{message}</Text>}
+        {message && <AppText>{message}</AppText>}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -125,8 +124,7 @@ const styles = StyleSheet.create({
   container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
   // Tall enough that portrait photos fill the screen width.
   preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
-  placeholder: { textAlign: "center", paddingVertical: 40, color: "#666" },
-  meta: { color: "#666", fontSize: 12 },
+  placeholder: { textAlign: "center", paddingVertical: 40 },
   input: {
     borderWidth: 1,
     borderColor: "#ccc",
@@ -134,6 +132,6 @@ const styles = StyleSheet.create({
     padding: 12,
     minHeight: 100,
     textAlignVertical: "top",
-    fontSize: 16,
+    fontSize: FONT_SIZE.input,
   },
 });
