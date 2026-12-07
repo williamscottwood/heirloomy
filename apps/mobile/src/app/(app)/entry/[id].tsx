@@ -1,0 +1,138 @@
+import { MAX_DESCRIPTION_LENGTH } from "@app/shared";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Button,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+} from "react-native";
+
+import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
+import { getEntry, removeEntry, updateDescription, type EntryWithPhoto } from "../../../lib/entries";
+
+export default function EntryScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [entry, setEntry] = useState<EntryWithPhoto | null>(null);
+  const [description, setDescription] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getEntry(id)
+      .then((loaded) => {
+        if (cancelled) return;
+        setEntry(loaded);
+        setDescription(loaded?.description ?? "");
+        if (!loaded) setMessage("That entry no longer exists.");
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setMessage(error instanceof Error ? error.message : "Couldn't load the entry.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await updateDescription(id, description);
+      router.back();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function doDelete() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await removeEntry(id);
+      router.back();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
+      setBusy(false);
+    }
+  }
+
+  function confirmDelete() {
+    Alert.alert("Delete this entry?", "The photo and description will be removed. This can't be undone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => void doDelete() },
+    ]);
+  }
+
+  if (loading) {
+    return <ActivityIndicator style={styles.loading} />;
+  }
+
+  const changed = !!entry && description.trim() !== entry.description;
+  const canSave = changed && description.trim().length > 0 && !busy;
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        {entry && (
+          <>
+            {entry.photoUrl ? (
+              <Image source={{ uri: entry.photoUrl }} style={styles.preview} resizeMode="contain" />
+            ) : (
+              <Text style={styles.placeholder}>Photo unavailable</Text>
+            )}
+            <Text style={styles.meta}>
+              {new Date(entry.created_at).toLocaleString()} · {entry.source}
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              maxLength={MAX_DESCRIPTION_LENGTH}
+              editable={!busy}
+            />
+            <Button title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
+            <Button title="Delete entry" color="#c00" onPress={confirmDelete} disabled={busy} />
+          </>
+        )}
+        {message && <Text>{message}</Text>}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  loading: { marginTop: 16 + DEV_MENU_TOP_SPACE },
+  container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
+  preview: { width: "100%", height: 300, backgroundColor: "#eee" },
+  placeholder: { textAlign: "center", paddingVertical: 40, color: "#666" },
+  meta: { color: "#666", fontSize: 12 },
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 6,
+    padding: 12,
+    minHeight: 100,
+    textAlignVertical: "top",
+    fontSize: 16,
+  },
+});

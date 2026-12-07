@@ -1,8 +1,11 @@
 import {
   PHOTO_BUCKET,
+  deleteEntry,
+  getEntryWithPhoto,
   listEntriesWithPhotos,
   newPhotoFilename,
   photoPath,
+  updateEntryDescription,
   validateNewEntry,
   type EntrySource,
   type EntryWithPhoto,
@@ -78,4 +81,18 @@ export type { EntryWithPhoto } from "@app/shared";
 /** The signed-in user's entries with signed photo URLs (shared with the web app). */
 export function listEntries(): Promise<EntryWithPhoto[]> {
   return listEntriesWithPhotos(supabase);
+}
+
+/** One entry with a signed photo URL, or null if it no longer exists. */
+export function getEntry(id: string): Promise<EntryWithPhoto | null> {
+  return getEntryWithPhoto(supabase, id);
+}
+
+export function updateDescription(id: string, description: string): Promise<void> {
+  return updateEntryDescription(supabase, id, description);
+}
+
+/** Deletes the entry and its photo. */
+export function removeEntry(id: string): Promise<void> {
+  return deleteEntry(supabase, id);
 }

@@ -1,6 +1,15 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Button, FlatList, Image, RefreshControl, StyleSheet, Text, View } from "react-native";
+import {
+  Button,
+  FlatList,
+  Image,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
@@ -61,7 +70,12 @@ export default function Home() {
           <Text style={styles.empty}>No entries yet. Add your first photo.</Text>
         )
       }
-      renderItem={({ item }) => <EntryRow entry={item} />}
+      renderItem={({ item }) => (
+        <EntryRow
+          entry={item}
+          onPress={() => router.push({ pathname: "/entry/[id]", params: { id: item.id } })}
+        />
+      )}
       ListFooterComponent={
         <View style={styles.footer}>
           <Button title="Sign out" onPress={signOut} />
@@ -71,9 +85,14 @@ export default function Home() {
   );
 }
 
-function EntryRow({ entry }: { entry: EntryWithPhoto }) {
+function EntryRow({ entry, onPress }: { entry: EntryWithPhoto; onPress: () => void }) {
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      accessibilityRole="button"
+      accessibilityHint="Opens the entry to edit or delete it"
+    >
       {entry.photoUrl ? (
         <Image source={{ uri: entry.photoUrl }} style={styles.thumb} />
       ) : (
@@ -83,7 +102,7 @@ function EntryRow({ entry }: { entry: EntryWithPhoto }) {
         <Text numberOfLines={3}>{entry.description}</Text>
         <Text style={styles.date}>{new Date(entry.created_at).toLocaleString()}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -92,6 +111,7 @@ const styles = StyleSheet.create({
   header: { gap: 8, marginBottom: 8, marginTop: DEV_MENU_TOP_SPACE },
   empty: { textAlign: "center", color: "#666", paddingVertical: 40 },
   row: { flexDirection: "row", gap: 12 },
+  rowPressed: { opacity: 0.6 },
   thumb: { width: 72, height: 72, borderRadius: 4 },
   thumbMissing: { backgroundColor: "#ddd" },
   rowText: { flex: 1, gap: 4 },
