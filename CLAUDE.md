@@ -66,12 +66,20 @@ all sharing one account and one subscription.
   why it is needed.
 - Check current official docs for Expo, Supabase, and RevenueCat rather than
   relying on memory, since their APIs change quickly.
-- Mobile UI stays plain and functional for now. The website has a clean,
-  nostalgic "family album" theme (cream paper, sepia text, serif headings,
-  photos shown as bordered prints, small SVG heirloom illustrations in
+- Mobile UI is simple and functional (no theme yet): shared large-text
+  components in `apps/mobile/src/ui.tsx` (`AppText`, `AppButton`), photos in
+  a 2-column grid. The website has a clean, nostalgic "family album" theme
+  (cream paper, sepia text, serif headings, photos as bordered prints in a
+  3-column grid, small SVG heirloom illustrations in
   `apps/web/src/app/heirlooms.tsx`). Keep new web UI consistent with it.
 - The audience skews older: keep text large (mobile `src/ui.tsx` sizes, web
   base font 125%), contrast high, and tap targets big.
+- No icon library, by choice: draw icons with plain Views on mobile (see
+  `PlayAllButton.tsx`) and inline SVG on the web.
+- Web breakpoints (`sm`, `lg`, ...) are measured at the browser's 16px, not
+  our 20px base font: `lg` is 1024px wide.
+- Recording playback: `PlayAllButton` (mobile `src/`, web `src/app/`) plays an
+  entry's takes in order; only one plays at a time across the screen.
 
 ## Commands (update as the project grows)
 
@@ -117,19 +125,33 @@ auth on mobile and web; mobile photo + typed description + list; web list.
 - `transcribe` Edge Function (session check, entitlement stub, Deepgram)
 - Mobile: record takes of up to 2 minutes each, transcribe, edit, save as
   `source: voice` (stays `voice` even if the transcript is edited)
-- Every take that produced text is stored in `entry_recordings` and can be
-  played back on mobile and web
+- Every take that produced text is stored in `entry_recordings` (private
+  `entry-audio` bucket). Saving uploads takes after the entry; a failure
+  undoes the whole save.
+- Playback: round play button beside the description (Entry and New entry
+  screens, web edit page) and on each photo in the home grids; numbered
+  per-take players on the mobile Entry screen and web edit page
 - Edit description and delete entries (mobile and web)
 - Full-text search of descriptions (mobile and web, whole words only)
-- Website "family album" theme; larger text and photos for older users
+- Website "family album" theme; larger text for older users
+- Home grids: 2 columns on mobile, 3 on web (2 on tablets, 1 on phones)
 
-Not yet: web voice input, partial-word search, deleting single recordings.
+Not yet: web voice input, partial-word search, deleting single recordings,
+Android testing (only tested on iPhone so far).
+
+## Next: Phase 3 (billing)
+
+RevenueCat entitlements, Apple/Google in-app purchase, Stripe on web, paywall,
+and replacing the `hasActiveSubscription` stub with a real server-side check.
+Needs Apple Developer, Google Play Console, RevenueCat and Stripe accounts
+(the user sets these up).
 
 ## Out of scope for now
 
-Billing and paywall, Sign in with Apple/Google, account deletion (when built,
-it must remove photos AND voice recordings; recordings are personal data), push
-notifications, store submission, mobile UI polish. These come in later phases.
+Sign in with Apple/Google, account deletion (when built, it must remove photos
+AND voice recordings; recordings are personal data), push notifications, store
+submission, a privacy policy (must mention voice recordings), mobile theme.
+These come after Phase 3.
 
 ## How to work with me
 
