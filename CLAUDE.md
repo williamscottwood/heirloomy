@@ -1,10 +1,10 @@
-# Project: Heirloom Voices (photo description app)
+# Project: Heirloomy (photo description app)
 
 A subscription app where users take a photo and describe it by typing or by
 speaking (voice is transcribed to text). Clients: iOS, Android, and a website,
 all sharing one account and one subscription.
 
-Product name: **Heirloom Voices**. Tagline: "The stories behind the things we
+Product name: **Heirloomy**. Tagline: "The stories behind the things we
 keep, told in the voices of the people who kept them." Focus: family heirlooms,
 even the simplest possessions, and hearing relatives tell their provenance in
 their own voices. The site name and tagline live in
@@ -75,7 +75,9 @@ their own voices. The site name and tagline live in
 - The website has a clean, nostalgic "family album" theme (cream paper,
   sepia text, serif headings, photos as bordered prints in a 3-column grid,
   small SVG heirloom illustrations in `apps/web/src/app/heirlooms.tsx`).
-  Keep new web UI consistent with it.
+  Pages share `SiteHeader` (name left, Sign out right), `SiteFooter`, and
+  `PageTitle` or the two-column `Intro` (story left, boxed summary right),
+  all in `album-header.tsx`. Keep new web UI consistent with it.
 - The mobile app carries the theme subtly: the same colours (`COLORS` in
   `apps/mobile/src/ui.tsx`, matching `globals.css`), the phone's built-in
   serif (Georgia) for titles and captions, photo tiles framed like small
@@ -147,6 +149,7 @@ auth on mobile and web; mobile photo + typed description + list; web list.
 - Home grids: 2 columns on mobile, 3 on web (2 on tablets, 1 on phones)
 
 Not yet: web voice input, partial-word search, deleting single recordings,
+sharing an album with family, recording who each keepsake should pass to,
 Android testing (only tested on iPhone so far).
 
 ## Next: Phase 3 (billing)
