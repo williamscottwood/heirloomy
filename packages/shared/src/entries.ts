@@ -170,11 +170,11 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
  * to the user's own. Works with any Supabase client: mobile's, or the web's
  * cookie-based server one.
  *
- * With `search`, only entries whose description matches are returned. It uses
- * the full-text index (`description_tsv`) in "websearch" mode: whole words,
- * any case, word endings ignored ("teacups" finds "teacup"), and Google-style
- * "quoted phrases", -exclusions and `or`. Raw user input is safe here: this
- * mode never fails on odd syntax.
+ * With `search`, only entries whose description matches are returned, via the
+ * `search_entries` database function: partial words ("tea" and "cup" both
+ * find "teacup"), whole words with endings ignored ("teacups" finds
+ * "teacup"), any case, and Google-style "quoted phrases", -exclusions and
+ * `or`. Raw user input is safe here: the function never fails on odd syntax.
  *
  * Throws an Error with a message that is safe to show the user.
  */
@@ -182,15 +182,16 @@ export async function listEntriesWithPhotos(
   client: AppSupabaseClient,
   options: { search?: string } = {},
 ): Promise<EntryWithPhoto[]> {
-  let query = client.from("entries").select(ENTRY_SELECT);
   const search = options.search?.trim();
-  if (search) {
-    query = query.textSearch("description_tsv", search, { type: "websearch", config: "english" });
-  }
+  const query = search
+    ? client.rpc("search_entries", { search }).select(ENTRY_SELECT)
+    : client.from("entries").select(ENTRY_SELECT);
   const { data, error } = await query.order("created_at", { ascending: false });
   if (error) {
     throw new Error(`Loading entries failed: ${error.message}`);
   }
-  const rows: EntryRow[] = data ?? [];
+  // The untyped client can't tell that search_entries returns a set of rows,
+  // so its result type also allows a single row.
+  const rows: EntryRow[] = Array.isArray(data) ? data : data ? [data] : [];
   return withMedia(client, rows);
 }
