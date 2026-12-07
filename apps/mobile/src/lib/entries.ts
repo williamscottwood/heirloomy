@@ -1,10 +1,10 @@
 import {
   PHOTO_BUCKET,
-  SIGNED_URL_TTL_SECONDS,
+  listEntriesWithPhotos,
   newPhotoFilename,
   photoPath,
   validateNewEntry,
-  type Entry,
+  type EntryWithPhoto,
   type NewEntry,
 } from "@app/shared";
 import { File } from "expo-file-system";
@@ -71,40 +71,9 @@ export async function saveTypedEntry(params: {
   }
 }
 
-export type EntryWithPhoto = Entry & { photoUrl: string | null };
+export type { EntryWithPhoto } from "@app/shared";
 
-/**
- * The signed-in user's entries, newest first, each with a short-lived signed
- * URL for its photo (the bucket is private). RLS limits rows to the user's own.
- */
-export async function listEntries(): Promise<EntryWithPhoto[]> {
-  const { data, error } = await supabase
-    .from("entries")
-    .select("id, user_id, image_path, description, source, created_at")
-    .order("created_at", { ascending: false });
-  if (error) {
-    throw new Error(`Loading entries failed: ${error.message}`);
-  }
-  const entries: Entry[] = data ?? [];
-  if (entries.length === 0) {
-    return [];
-  }
-
-  const { data: signed, error: signError } = await supabase.storage
-    .from(PHOTO_BUCKET)
-    .createSignedUrls(
-      entries.map((entry) => entry.image_path),
-      SIGNED_URL_TTL_SECONDS,
-    );
-  // A signing failure shouldn't hide the entries; they just show no photo.
-  const urlByPath = new Map<string, string>();
-  if (!signError) {
-    for (const item of signed) {
-      if (item.path && item.signedUrl) {
-        urlByPath.set(item.path, item.signedUrl);
-      }
-    }
-  }
-
-  return entries.map((entry) => ({ ...entry, photoUrl: urlByPath.get(entry.image_path) ?? null }));
+/** The signed-in user's entries with signed photo URLs (shared with the web app). */
+export function listEntries(): Promise<EntryWithPhoto[]> {
+  return listEntriesWithPhotos(supabase);
 }
