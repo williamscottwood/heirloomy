@@ -4,7 +4,10 @@
     "slug": "mobile",
     "version": "1.0.0",
     "scheme": "photoapp",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      "expo-audio"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

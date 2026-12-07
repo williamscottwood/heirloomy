@@ -4,6 +4,7 @@ import {
   newPhotoFilename,
   photoPath,
   validateNewEntry,
+  type EntrySource,
   type EntryWithPhoto,
   type NewEntry,
 } from "@app/shared";
@@ -36,16 +37,17 @@ async function toUploadableJpeg(uri: string): Promise<string> {
  * so no orphaned files are left behind. Throws an Error with a message that
  * is safe to show the user.
  */
-export async function saveTypedEntry(params: {
+export async function saveEntry(params: {
   userId: string;
   photoUri: string;
   description: string;
+  source: EntrySource;
 }): Promise<void> {
   const path = photoPath(params.userId, newPhotoFilename());
   const entry: NewEntry = {
     image_path: path,
     description: params.description.trim(),
-    source: "typed",
+    source: params.source,
   };
 
   const invalid = validateNewEntry(entry);

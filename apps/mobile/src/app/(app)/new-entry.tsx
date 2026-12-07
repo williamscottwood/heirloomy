@@ -1,7 +1,15 @@
 import { MAX_DESCRIPTION_LENGTH } from "@app/shared";
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  useAudioRecorderState,
+  type RecordingOptions,
+} from "expo-audio";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Button,
@@ -18,9 +26,28 @@ import {
 
 import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
-import { saveTypedEntry } from "../../lib/entries";
+import { saveEntry } from "../../lib/entries";
+import { transcribeRecording } from "../../lib/transcription";
 
 type PhotoSource = "camera" | "library";
+type VoiceStatus = "idle" | "recording" | "transcribing";
+
+const MAX_RECORDING_MS = 2 * 60 * 1000;
+
+// Speech doesn't need stereo or music-quality bitrate: mono 64 kbps keeps a
+// 2-minute clip around 1 MB (.m4a / AAC on both iOS and Android).
+const VOICE_RECORDING: RecordingOptions = {
+  ...RecordingPresets.HIGH_QUALITY,
+  numberOfChannels: 1,
+  bitRate: 64000,
+};
+
+function formatDuration(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
 
 export default function NewEntry() {
   const router = useRouter();
@@ -31,6 +58,24 @@ export default function NewEntry() {
   const [message, setMessage] = useState<string | null>(null);
   const [needsSettings, setNeedsSettings] = useState(false);
 
+  const recorder = useAudioRecorder(VOICE_RECORDING);
+  const recorderState = useAudioRecorderState(recorder);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("idle");
+  // True once any of the description came from voice; saved as source "voice"
+  // even if the user then edits the text.
+  const [usedVoice, setUsedVoice] = useState(false);
+  const finishing = useRef(false);
+
+  function showPermissionProblem(what: string, canAskAgain: boolean) {
+    if (canAskAgain) {
+      setMessage(`Allow access to your ${what} to continue.`);
+    } else {
+      // The OS won't ask again; the user has to change it in Settings.
+      setMessage(`Access to your ${what} is turned off. Turn it on in Settings.`);
+      setNeedsSettings(true);
+    }
+  }
+
   async function pickPhoto(source: PhotoSource) {
     setMessage(null);
     setNeedsSettings(false);
@@ -39,16 +84,8 @@ export default function NewEntry() {
       source === "camera"
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
-
     if (!permission.granted) {
-      const what = source === "camera" ? "camera" : "photos";
-      if (permission.canAskAgain) {
-        setMessage(`Allow access to your ${what} to add a photo.`);
-      } else {
-        // The OS won't ask again; the user has to change it in Settings.
-        setMessage(`Access to your ${what} is turned off. Turn it on in Settings.`);
-        setNeedsSettings(true);
-      }
+      showPermissionProblem(source === "camera" ? "camera" : "photos", permission.canAskAgain);
       return;
     }
 
@@ -64,6 +101,62 @@ export default function NewEntry() {
     }
   }
 
+  async function startRecording() {
+    setMessage(null);
+    setNeedsSettings(false);
+
+    const permission = await requestRecordingPermissionsAsync();
+    if (!permission.granted) {
+      showPermissionProblem("microphone", permission.canAskAgain);
+      return;
+    }
+
+    try {
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      finishing.current = false;
+      recorder.record();
+      setVoiceStatus("recording");
+    } catch {
+      setMessage("Couldn't start recording. Try again.");
+    }
+  }
+
+  const finishRecording = useCallback(async () => {
+    if (finishing.current) {
+      return;
+    }
+    finishing.current = true;
+    setVoiceStatus("transcribing");
+    try {
+      await recorder.stop();
+      await setAudioModeAsync({ allowsRecording: false });
+      const uri = recorder.uri;
+      if (!uri) {
+        throw new Error("The recording couldn't be saved. Try again.");
+      }
+      const text = await transcribeRecording(uri);
+      if (!text) {
+        setMessage("No speech was heard. Try again a little closer to the microphone.");
+      } else {
+        // Never saved automatically: the text goes into the box for editing.
+        setDescription((previous) => (previous.trim() ? `${previous.trim()} ${text}` : text));
+        setUsedVoice(true);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Transcription failed. Try again.");
+    } finally {
+      setVoiceStatus("idle");
+    }
+  }, [recorder]);
+
+  // Stop automatically at the 2-minute limit.
+  useEffect(() => {
+    if (voiceStatus === "recording" && recorderState.durationMillis >= MAX_RECORDING_MS) {
+      void finishRecording();
+    }
+  }, [voiceStatus, recorderState.durationMillis, finishRecording]);
+
   async function save() {
     if (!photoUri || !session) {
       return;
@@ -71,7 +164,12 @@ export default function NewEntry() {
     setSaving(true);
     setMessage(null);
     try {
-      await saveTypedEntry({ userId: session.user.id, photoUri, description });
+      await saveEntry({
+        userId: session.user.id,
+        photoUri,
+        description,
+        source: usedVoice ? "voice" : "typed",
+      });
       router.back();
     } catch (error) {
       // Keep the photo and description so the user can retry.
@@ -81,7 +179,8 @@ export default function NewEntry() {
     }
   }
 
-  const canSave = !!photoUri && description.trim().length > 0 && !saving;
+  const busy = saving || voiceStatus !== "idle";
+  const canSave = !!photoUri && description.trim().length > 0 && !busy;
 
   return (
     <KeyboardAvoidingView
@@ -90,8 +189,8 @@ export default function NewEntry() {
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.row}>
-          <Button title="Take photo" onPress={() => pickPhoto("camera")} disabled={saving} />
-          <Button title="Choose photo" onPress={() => pickPhoto("library")} disabled={saving} />
+          <Button title="Take photo" onPress={() => pickPhoto("camera")} disabled={busy} />
+          <Button title="Choose photo" onPress={() => pickPhoto("library")} disabled={busy} />
         </View>
 
         {photoUri ? (
@@ -102,13 +201,30 @@ export default function NewEntry() {
 
         <TextInput
           style={styles.input}
-          placeholder="Describe the photo"
+          placeholder="Describe the photo, or tap Record and say it"
           value={description}
           onChangeText={setDescription}
           multiline
           maxLength={MAX_DESCRIPTION_LENGTH}
-          editable={!saving}
+          editable={!busy}
         />
+
+        {voiceStatus === "recording" ? (
+          <View style={styles.recordRow}>
+            <Text>
+              Recording {formatDuration(recorderState.durationMillis)} /{" "}
+              {formatDuration(MAX_RECORDING_MS)}
+            </Text>
+            <Button title="Stop" onPress={() => void finishRecording()} />
+          </View>
+        ) : voiceStatus === "transcribing" ? (
+          <View style={styles.recordRow}>
+            <ActivityIndicator />
+            <Text>Transcribing...</Text>
+          </View>
+        ) : (
+          <Button title="Record description" onPress={startRecording} disabled={saving} />
+        )}
 
         <Button title={saving ? "Saving..." : "Save"} onPress={save} disabled={!canSave} />
         {saving && <ActivityIndicator />}
@@ -123,6 +239,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
   row: { flexDirection: "row", justifyContent: "space-around" },
+  recordRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   preview: { width: "100%", height: 300, backgroundColor: "#eee" },
   placeholder: { textAlign: "center", paddingVertical: 40, color: "#666" },
   input: {
