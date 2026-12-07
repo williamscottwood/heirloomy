@@ -109,11 +109,14 @@ export async function saveEntry(params: {
     }
     await addRecordings(supabase, saved.id, recordings);
   } catch (error) {
-    // Undo the whole save so the user can simply try again.
+    // Undo the whole save so the user can simply try again. Done directly
+    // (not via deleteEntry) so the cleanup can't fail for the same reason the
+    // save did. Deleting the entry row also removes any recording rows.
     if (uploadedAudio.length > 0) {
       await audioBucket.remove(uploadedAudio);
     }
-    await deleteEntry(supabase, saved.id).catch(() => undefined);
+    await supabase.from("entries").delete().eq("id", saved.id);
+    await bucket.remove([path]);
     throw error;
   }
 }
