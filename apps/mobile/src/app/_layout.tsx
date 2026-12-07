@@ -25,7 +25,7 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={!session}>
-        <Stack.Screen name="sign-in" options={{ title: "Heirloom Voices" }} />
+        <Stack.Screen name="sign-in" options={{ title: "Heirloomy" }} />
       </Stack.Protected>
     </Stack>
   );
