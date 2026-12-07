@@ -8,23 +8,10 @@ import { createClient } from "@/lib/supabase/client";
 import { PlayAllButton } from "../../play-all-button";
 
 import { removeEntry, saveEntryEdits, type EntryFormState } from "./actions";
-import { MAX_RECORDING_MS, useBrowserRecorder } from "./use-browser-recorder";
+import { useBrowserRecorder } from "../../use-browser-recorder";
+import { VoiceControls } from "../../voice-controls";
 
 const initialState: EntryFormState = { message: null };
-
-function formatDuration(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
-}
-
-function MicrophoneIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 export function EntryForm({
   id,
@@ -81,7 +68,6 @@ export function EntryForm({
   }
 
   const changed = description.trim() !== savedDescription || recorder.takes.length > 0;
-  const takeCount = recorder.takes.length;
 
   return (
     <div className="flex flex-col gap-4 w-full">
@@ -111,38 +97,11 @@ export function EntryForm({
         </div>
 
         {/* Voice: record another take; its words are added to the description. */}
-        <div className="flex flex-wrap items-center gap-3" aria-live="polite">
-          {recorder.status === "recording" ? (
-            <>
-              <span className="flex items-center gap-2">
-                <span className="inline-block w-3 h-3 rounded-full bg-accent animate-pulse" aria-hidden="true" />
-                Recording {formatDuration(recorder.elapsedMs)} / {formatDuration(MAX_RECORDING_MS)}
-              </span>
-              <button type="button" onClick={recorder.stop} className="btn">
-                Stop
-              </button>
-            </>
-          ) : recorder.status === "transcribing" ? (
-            <span className="text-muted">Transcribing...</span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void recorder.start()}
-              disabled={saving || deleting}
-              className="btn btn-secondary"
-            >
-              <MicrophoneIcon />
-              {takeCount > 0 ? "Record more" : recordingUrls.length > 0 ? "Add a recording" : "Record description"}
-            </button>
-          )}
-          {takeCount > 0 && (
-            <span className="text-muted">
-              {takeCount === 1
-                ? `1 new recording (${formatDuration(recorder.takes[0]?.durationMs ?? 0)}) will be saved when you press Save.`
-                : `${takeCount} new recordings will be saved when you press Save.`}
-            </span>
-          )}
-        </div>
+        <VoiceControls
+          recorder={recorder}
+          disabled={saving || deleting}
+          firstLabel={recordingUrls.length > 0 ? "Add a recording" : "Record description"}
+        />
 
         <button type="submit" disabled={busy || !changed || !description.trim()} className="btn">
           {saving ? "Saving..." : "Save"}

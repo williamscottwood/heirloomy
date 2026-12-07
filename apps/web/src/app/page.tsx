@@ -51,9 +51,15 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
     // Wide enough for three photos across; the controls stay a readable width.
     <section className="flex flex-col gap-6 w-full max-w-6xl border-t border-line pt-10" aria-labelledby="your-heirlooms">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <h2 id="your-heirlooms" className="font-serif text-3xl font-semibold">
-          Your heirlooms
-        </h2>
+        <div className="flex flex-wrap items-center gap-4">
+          <h2 id="your-heirlooms" className="font-serif text-3xl font-semibold">
+            Your heirlooms
+          </h2>
+          <Link href="/entries/new" className="btn">
+            <PlusIcon />
+            Add an heirloom
+          </Link>
+        </div>
 
       {/* A GET form: the search goes into the URL (/?q=teacup), so Back and
           bookmarks work. next/form makes it a client-side navigation. */}
@@ -99,7 +105,10 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
         <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
           <PhotoFrame className="w-24 h-24 text-accent" />
           <p className="font-serif text-xl text-ink">Your album is empty</p>
-          <p>Take a photo with the mobile app and it will appear here.</p>
+          <p>
+            Press <strong className="text-ink">Add an heirloom</strong> to add your first photo, or take one
+            with the mobile app.
+          </p>
         </div>
       )}
 
@@ -111,6 +120,14 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
         ))}
       </ul>
     </section>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+    </svg>
   );
 }
 

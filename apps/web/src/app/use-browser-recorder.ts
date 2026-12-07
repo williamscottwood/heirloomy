@@ -138,3 +138,5 @@ export function useBrowserRecorder({
 
   return { status, elapsedMs, takes, start, stop };
 }
+
+export type BrowserRecorder = ReturnType<typeof useBrowserRecorder>;
