@@ -11,10 +11,34 @@ import { transcribe, TranscriptionError } from "../_shared/transcribe.ts";
 // headroom, but refuse anything big enough to be costly or abusive.
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 
-function json(body: Record<string, unknown>, status = 200): Response {
+// Browsers (the website) may call this function; the mobile app is not a
+// browser and ignores CORS. Only these sites are allowed, plus localhost for
+// development. The session token is still checked on every request.
+const ALLOWED_ORIGINS = new Set([
+  "https://heirloomy.com",
+  "https://www.heirloomy.com",
+  "https://heirloomy.vercel.app",
+]);
+
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? "";
+  const allowed = ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+  if (!allowed) {
+    return {};
+  }
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+
+function json(body: Record<string, unknown>, status: number, cors: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { ...cors, "Content-Type": "application/json" },
   });
 }
 
@@ -29,54 +53,60 @@ function publishableKey(): string {
 }
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req);
+  const reply = (body: Record<string, unknown>, status = 200) => json(body, status, cors);
+  // The browser asks first whether it may send the request.
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: cors });
+  }
   if (req.method !== "POST") {
-    return json({ error: "Method not allowed" }, 405);
+    return reply({ error: "Method not allowed" }, 405);
   }
 
   // 1. Who is calling? Verify the session token; never trust the client.
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) {
-    return json({ error: "Sign in to use voice." }, 401);
+    return reply({ error: "Sign in to use voice." }, 401);
   }
   const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", publishableKey());
   const { data, error } = await supabase.auth.getClaims(token);
   const userId = data?.claims?.sub;
   if (error || !userId) {
-    return json({ error: "Your session has expired. Sign in again." }, 401);
+    return reply({ error: "Your session has expired. Sign in again." }, 401);
   }
 
   // 2. Is voice included in their plan?
   if (!(await hasActiveSubscription(userId))) {
-    return json({ error: "Voice descriptions need a subscription." }, 402);
+    return reply({ error: "Voice descriptions need a subscription." }, 402);
   }
 
   // 3. Is this a reasonable audio clip?
   const contentType = req.headers.get("Content-Type") ?? "";
   if (!contentType.startsWith("audio/")) {
-    return json({ error: "Expected an audio recording." }, 415);
+    return reply({ error: "Expected an audio recording." }, 415);
   }
   const declaredLength = Number(req.headers.get("Content-Length") ?? "0");
   if (declaredLength > MAX_AUDIO_BYTES) {
-    return json({ error: "That recording is too long." }, 413);
+    return reply({ error: "That recording is too long." }, 413);
   }
   const audio = await req.blob();
   if (audio.size === 0) {
-    return json({ error: "The recording was empty." }, 400);
+    return reply({ error: "The recording was empty." }, 400);
   }
   if (audio.size > MAX_AUDIO_BYTES) {
-    return json({ error: "That recording is too long." }, 413);
+    return reply({ error: "That recording is too long." }, 413);
   }
 
   // 4. Transcribe.
   try {
     const text = await transcribe(new Blob([audio], { type: contentType }));
-    return json({ text });
+    return reply({ text });
   } catch (err) {
     console.error("transcribe failed", { userId, error: String(err) });
     const message =
       err instanceof TranscriptionError
         ? "Transcription is unavailable right now. Try again or type instead."
         : "Something went wrong. Try again or type instead.";
-    return json({ error: message }, 502);
+    return reply({ error: message }, 502);
   }
 });
