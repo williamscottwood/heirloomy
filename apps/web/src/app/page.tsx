@@ -1,4 +1,5 @@
 import { listEntriesWithPhotos, type EntryWithPhoto } from "@app/shared";
+import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -7,29 +8,32 @@ import { createClient } from "@/lib/supabase/server";
 
 import { signOut } from "./actions";
 import { AlbumHeader } from "./album-header";
-import { PhotoFrame } from "./heirlooms";
+import { PhotoFrame, Teacup } from "./heirlooms";
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-col items-center gap-8 px-6 py-10">
       <AlbumHeader subtitle="Your photos and the stories behind them" />
-      {/* Reads the session cookie, so it streams in behind a boundary. */}
+      {/* Reads the session cookie and the ?q= search, which are request-time
+          data, so it streams in behind a boundary. */}
       <Suspense fallback={<p className="text-muted">Loading...</p>}>
-        <SignedInHome />
+        <SignedInHome searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function SignedInHome() {
+async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   // Redirects to /login when signed out, before anything is fetched.
   const user = await getCurrentUser();
   const supabase = await createClient();
+  const { q } = await searchParams;
+  const search = (typeof q === "string" ? q : "").trim();
 
   let entries: EntryWithPhoto[] = [];
   let error: string | null = null;
   try {
-    entries = await listEntriesWithPhotos(supabase);
+    entries = await listEntriesWithPhotos(supabase, { search });
   } catch (err) {
     error = err instanceof Error ? err.message : "Couldn't load entries.";
   }
@@ -45,8 +49,46 @@ async function SignedInHome() {
         </form>
       </div>
 
+      {/* A GET form: the search goes into the URL (/?q=teacup), so Back and
+          bookmarks work. next/form makes it a client-side navigation. */}
+      <Form action="/" className="flex flex-col sm:flex-row gap-3 w-full" role="search">
+        <label htmlFor="q" className="sr-only">
+          Search descriptions
+        </label>
+        <input
+          // key resets the box when the search changes, e.g. after Clear.
+          key={search}
+          id="q"
+          name="q"
+          type="search"
+          defaultValue={search}
+          placeholder="Search descriptions, e.g. teacup"
+          className="input flex-1"
+        />
+        <button type="submit" className="btn">
+          Search
+        </button>
+      </Form>
+
+      {search && !error && (
+        <p className="text-muted -mt-4 self-start">
+          {entries.length > 0 &&
+            `${entries.length === 1 ? "1 entry matches" : `${entries.length} entries match`} “${search}”. `}
+          <Link href="/" className="link">
+            Clear search
+          </Link>
+        </p>
+      )}
+
       {error && <p>{error}</p>}
-      {!error && entries.length === 0 && (
+      {!error && search && entries.length === 0 && (
+        <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
+          <Teacup className="w-24 h-24 text-accent" />
+          <p className="font-serif text-xl text-ink">Nothing found</p>
+          <p>Try a different word, or check the spelling.</p>
+        </div>
+      )}
+      {!error && !search && entries.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
           <PhotoFrame className="w-24 h-24 text-accent" />
           <p className="font-serif text-xl text-ink">Your album is empty</p>
