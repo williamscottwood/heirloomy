@@ -159,11 +159,26 @@ and replacing the `hasActiveSubscription` stub with a real server-side check.
 Needs Apple Developer, Google Play Console, RevenueCat and Stripe accounts
 (the user sets these up).
 
+## Later: Phase 4 (family sharing and keepsake wishes)
+
+The website's intro box already promises both, so build them after billing.
+
+- Family sharing: invite relatives by email to view an album (read-only to
+  start), so memories are "for all to see" in the family. Needs new tables
+  and RLS policies that let invited members read the owner's entries, photos
+  and recordings (signed URLs still short-lived). Decide whether viewers need
+  their own subscription.
+- Keepsake wishes: on each entry, record who it should pass to (a name and
+  optional note, maybe a linked family member) and show it on the entry and
+  in the grid. Wishes are sensitive: only the owner edits them; decide with
+  the user who may see them.
+- Account deletion (when built) must also remove shares and wishes.
+
 ## Out of scope for now
 
 Sign in with Apple/Google, account deletion (when built, it must remove photos
 AND voice recordings; recordings are personal data), push notifications, store
-submission, a privacy policy (must mention voice recordings). These come
+submission, a privacy policy (must mention voice recordings and sharing). These come
 after Phase 3.
 
 ## How to work with me
