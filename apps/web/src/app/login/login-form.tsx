@@ -6,47 +6,66 @@ import { authenticate, type LoginState } from "./actions";
 
 const initialState: LoginState = { message: null };
 
+/**
+ * A compact sign-in form that sits under the intro paragraph: email and
+ * password side by side, both buttons on one row. Fields keep their full
+ * height so they stay easy to tap.
+ */
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(authenticate, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4 w-full">
-      <input
-        name="email"
-        type="email"
-        placeholder="Email"
-        autoComplete="email"
-        required
-        className="input"
-      />
-      <input
-        name="password"
-        type="password"
-        placeholder="Password"
-        autoComplete="current-password"
-        required
-        className="input"
-      />
-      <button
-        type="submit"
-        name="intent"
-        value="sign-in"
-        disabled={pending}
-        className="btn"
-      >
-        Sign in
-      </button>
-      <button
-        type="submit"
-        name="intent"
-        value="sign-up"
-        disabled={pending}
-        className="btn btn-secondary"
-      >
-        Create account
-      </button>
-      {pending && <p className="text-muted">Working...</p>}
-      {state.message && <p>{state.message}</p>}
+    <form
+      action={formAction}
+      className="mt-2 flex flex-col gap-3 border-t border-line pt-5"
+      aria-labelledby="sign-in"
+    >
+      <h2 id="sign-in" className="font-serif text-xl font-semibold">
+        Sign in to your album
+      </h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="sr-only" htmlFor="email">
+          Email
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          placeholder="Email"
+          autoComplete="email"
+          required
+          className="input"
+        />
+        <label className="sr-only" htmlFor="password">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          placeholder="Password"
+          autoComplete="current-password"
+          required
+          className="input"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" name="intent" value="sign-in" disabled={pending} className="btn">
+          Sign in
+        </button>
+        <span className="text-muted">or</span>
+        <button
+          type="submit"
+          name="intent"
+          value="sign-up"
+          disabled={pending}
+          className="btn btn-secondary"
+        >
+          Create account
+        </button>
+        {pending && <span className="text-muted">Working...</span>}
+      </div>
+      {state.message && <p role="status">{state.message}</p>}
     </form>
   );
 }

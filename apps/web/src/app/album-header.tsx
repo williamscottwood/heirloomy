@@ -40,8 +40,9 @@ const PROMISES = [
 /**
  * The introduction: on wide screens, the title and story on the left and a
  * box describing the app on the right; stacked on narrower screens.
+ * `children` (e.g. the sign-in form) go under the story paragraph.
  */
-export function Intro() {
+export function Intro({ children }: { children?: ReactNode }) {
   return (
     <section className="grid w-full max-w-6xl gap-10 lg:grid-cols-5 lg:items-start">
       <div className="flex flex-col gap-4 lg:col-span-3">
@@ -59,6 +60,7 @@ export function Intro() {
           laugh as she explains where it came from, who wore it, and why it mattered. That is a
           legacy worth keeping.
         </p>
+        {children}
       </div>
 
       <aside className="print flex flex-col gap-4 border-t-4 border-t-accent p-6 lg:col-span-2">
