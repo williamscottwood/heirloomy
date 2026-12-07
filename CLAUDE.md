@@ -161,8 +161,13 @@ auth on mobile and web; mobile photo + typed description + list; web list.
   older users; small Sign out link at the top right of the app's home screen
 - Home grids: 2 columns on mobile, 3 on web (2 on tablets, 1 on phones)
 
-Not yet: creating new entries on the website (no photo upload there yet),
-Android testing (only tested on iPhone so far). Sharing and keepsake wishes
+- Website new entries: "Add an heirloom" on the main screen opens
+  `/entries/new` (photo shrunk in the browser to a 1600px JPEG, typed or voice
+  description); the app and website both save through the shared
+  `createEntry` (undoes everything if a step fails)
+
+Not yet: HEIC photos on the website outside Safari (Chrome/Edge can't decode
+  them), Android testing (only tested on iPhone so far). Sharing and keepsake wishes
 are Phase 4.
 
 ## Next: Phase 3 (billing)
