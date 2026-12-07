@@ -56,7 +56,12 @@ all sharing one account and one subscription.
   why it is needed.
 - Check current official docs for Expo, Supabase, and RevenueCat rather than
   relying on memory, since their APIs change quickly.
-- Keep UI plain and functional for now. No design polish during the prototype.
+- Mobile UI stays plain and functional for now. The website has a clean,
+  nostalgic "family album" theme (cream paper, sepia text, serif headings,
+  photos shown as bordered prints, small SVG heirloom illustrations in
+  `apps/web/src/app/heirlooms.tsx`). Keep new web UI consistent with it.
+- The audience skews older: keep text large (mobile `src/ui.tsx` sizes, web
+  base font 125%), contrast high, and tap targets big.
 
 ## Commands (update as the project grows)
 
@@ -107,7 +112,7 @@ auth on mobile and web; mobile photo + typed description + list; web list.
 ## Out of scope for now
 
 Billing and paywall, Sign in with Apple/Google, account deletion, push
-notifications, store submission, UI polish. These come in later phases.
+notifications, store submission, mobile UI polish. These come in later phases.
 
 ## How to work with me
 
