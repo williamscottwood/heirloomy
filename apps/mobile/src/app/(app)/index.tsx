@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
 
@@ -5,6 +6,7 @@ import { useSession } from "../../ctx";
 import { supabase } from "../../lib/supabase";
 
 export default function Home() {
+  const router = useRouter();
   const { session } = useSession();
   const [error, setError] = useState<string | null>(null);
 
@@ -22,6 +24,7 @@ export default function Home() {
     <View style={styles.container}>
       <Text style={styles.title}>Photo app</Text>
       <Text>Signed in as {session?.user.email}</Text>
+      <Button title="+ New entry" onPress={() => router.push("/new-entry")} />
       <Button title="Sign out" onPress={signOut} />
       {error && <Text>{error}</Text>}
     </View>
