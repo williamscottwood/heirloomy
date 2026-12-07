@@ -147,6 +147,13 @@ function EntryRow({ entry, onPress }: { entry: EntryWithPhoto; onPress: () => vo
       <View style={styles.rowText}>
         <AppText numberOfLines={3}>{entry.description}</AppText>
         <AppText muted>{new Date(entry.created_at).toLocaleString()}</AppText>
+        {entry.recordings.length > 0 && (
+          <AppText muted>
+            {entry.recordings.length === 1
+              ? "Has a voice recording"
+              : `Has ${entry.recordings.length} voice recordings`}
+          </AppText>
+        )}
       </View>
     </Pressable>
   );

@@ -14,6 +14,7 @@ import {
 
 import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
 import { getEntry, removeEntry, updateDescription, type EntryWithPhoto } from "../../../lib/entries";
+import { RecordingsPlayer } from "../../../RecordingsPlayer";
 import { AppButton, AppText, FONT_SIZE } from "../../../ui";
 
 export default function EntryScreen() {
@@ -71,7 +72,7 @@ export default function EntryScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert("Delete this entry?", "The photo and description will be removed. This can't be undone.", [
+    Alert.alert("Delete this entry?", "The photo, description and any voice recordings will be removed. This can't be undone.", [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => void doDelete() },
     ]);
@@ -100,6 +101,7 @@ export default function EntryScreen() {
             <AppText muted>
               {new Date(entry.created_at).toLocaleString()} · {entry.source}
             </AppText>
+            <RecordingsPlayer recordings={entry.recordings} />
             <TextInput
               style={styles.input}
               value={description}

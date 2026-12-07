@@ -7,6 +7,7 @@ import {
   useAudioRecorderState,
   type RecordingOptions,
 } from "expo-audio";
+import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,7 +25,7 @@ import {
 
 import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
-import { saveEntry } from "../../lib/entries";
+import { saveEntry, type RecordedClip } from "../../lib/entries";
 import { transcribeRecording } from "../../lib/transcription";
 import { AppButton, AppText, FONT_SIZE } from "../../ui";
 
@@ -63,6 +64,8 @@ export default function NewEntry() {
   // True once any of the description came from voice; saved as source "voice"
   // even if the user then edits the text.
   const [usedVoice, setUsedVoice] = useState(false);
+  // Every take that produced text, saved with the entry in this order.
+  const [clips, setClips] = useState<RecordedClip[]>([]);
   const finishing = useRef(false);
 
   function showPermissionProblem(what: string, canAskAgain: boolean) {
@@ -128,18 +131,25 @@ export default function NewEntry() {
     finishing.current = true;
     setVoiceStatus("transcribing");
     try {
+      const durationMs = recorder.getStatus().durationMillis;
       await recorder.stop();
       await setAudioModeAsync({ allowsRecording: false });
       const uri = recorder.uri;
       if (!uri) {
         throw new Error("The recording couldn't be saved. Try again.");
       }
-      const text = await transcribeRecording(uri);
+      // Read the audio now: the recorder may reuse the same file for the
+      // next take, which would overwrite this one.
+      const audio = await new File(uri).arrayBuffer();
+      const text = await transcribeRecording(audio);
       if (!text) {
+        // A take with no words isn't worth keeping.
         setMessage("No speech was heard. Try again a little closer to the microphone.");
       } else {
-        // Never saved automatically: the text goes into the box for editing.
+        // Never saved automatically: the text goes into the box for editing,
+        // and the take is kept to be saved with the entry.
         setDescription((previous) => (previous.trim() ? `${previous.trim()} ${text}` : text));
+        setClips((previous) => [...previous, { audio, durationMs }]);
         setUsedVoice(true);
       }
     } catch (error) {
@@ -168,6 +178,7 @@ export default function NewEntry() {
         photoUri,
         description,
         source: usedVoice ? "voice" : "typed",
+        clips,
       });
       router.back();
     } catch (error) {
@@ -222,7 +233,18 @@ export default function NewEntry() {
             <AppText>Transcribing...</AppText>
           </View>
         ) : (
-          <AppButton title="Record description" onPress={startRecording} disabled={saving} />
+          <AppButton
+            title={clips.length > 0 ? "Record more" : "Record description"}
+            onPress={startRecording}
+            disabled={saving}
+          />
+        )}
+        {clips.length > 0 && (
+          <AppText muted>
+            {clips.length === 1
+              ? `1 recording (${formatDuration(clips[0]?.durationMs ?? 0)}) will be saved with this entry.`
+              : `${clips.length} recordings will be saved with this entry.`}
+          </AppText>
         )}
 
         <AppButton title={saving ? "Saving..." : "Save"} onPress={save} disabled={!canSave} />

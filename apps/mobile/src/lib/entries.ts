@@ -1,15 +1,21 @@
 import {
+  AUDIO_BUCKET,
   PHOTO_BUCKET,
+  addRecordings,
+  audioPath,
   deleteEntry,
   getEntryWithPhoto,
   listEntriesWithPhotos,
+  newAudioFilename,
   newPhotoFilename,
   photoPath,
   updateEntryDescription,
   validateNewEntry,
+  type Entry,
   type EntrySource,
   type EntryWithPhoto,
   type NewEntry,
+  type NewRecording,
 } from "@app/shared";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -34,17 +40,21 @@ async function toUploadableJpeg(uri: string): Promise<string> {
   return result.uri;
 }
 
+/** One voice take kept on the New entry screen, waiting to be saved. */
+export type RecordedClip = { audio: ArrayBuffer; durationMs: number };
+
 /**
- * Uploads the photo to the private bucket under the user's folder, then
- * inserts the entry row. If the insert fails, the uploaded photo is deleted
- * so no orphaned files are left behind. Throws an Error with a message that
- * is safe to show the user.
+ * Uploads the photo, inserts the entry row, then uploads each recording and
+ * links it to the entry. If anything fails partway, everything saved so far
+ * is removed again, so there are no half-saved entries or stray files.
+ * Throws an Error with a message that is safe to show the user.
  */
 export async function saveEntry(params: {
   userId: string;
   photoUri: string;
   description: string;
   source: EntrySource;
+  clips: RecordedClip[];
 }): Promise<void> {
   const path = photoPath(params.userId, newPhotoFilename());
   const entry: NewEntry = {
@@ -69,10 +79,41 @@ export async function saveEntry(params: {
     throw new Error(`Photo upload failed: ${uploadError.message}`);
   }
 
-  const { error: insertError } = await supabase.from("entries").insert(entry);
-  if (insertError) {
+  const { data: inserted, error: insertError } = await supabase
+    .from("entries")
+    .insert(entry)
+    .select("id")
+    .single();
+  const saved: Pick<Entry, "id"> | null = inserted;
+  if (insertError || !saved) {
     await bucket.remove([path]);
-    throw new Error(`Saving the entry failed: ${insertError.message}`);
+    throw new Error(`Saving the entry failed: ${insertError?.message ?? "no entry returned"}`);
+  }
+
+  if (params.clips.length === 0) {
+    return;
+  }
+  const audioBucket = supabase.storage.from(AUDIO_BUCKET);
+  const uploadedAudio: string[] = [];
+  try {
+    const recordings: NewRecording[] = [];
+    for (const [position, clip] of params.clips.entries()) {
+      const audio_path = audioPath(params.userId, saved.id, newAudioFilename(position));
+      const { error } = await audioBucket.upload(audio_path, clip.audio, { contentType: "audio/mp4" });
+      if (error) {
+        throw new Error(`Recording upload failed: ${error.message}`);
+      }
+      uploadedAudio.push(audio_path);
+      recordings.push({ audio_path, duration_ms: Math.round(clip.durationMs), position });
+    }
+    await addRecordings(supabase, saved.id, recordings);
+  } catch (error) {
+    // Undo the whole save so the user can simply try again.
+    if (uploadedAudio.length > 0) {
+      await audioBucket.remove(uploadedAudio);
+    }
+    await deleteEntry(supabase, saved.id).catch(() => undefined);
+    throw error;
   }
 }
 
