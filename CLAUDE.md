@@ -67,8 +67,17 @@ all sharing one account and one subscription.
 - Use `pnpm exec expo ...` wherever Expo docs or `apps/mobile/AGENTS.md` say
   `npx expo ...`. In this pnpm workspace `npx` resolves the Expo CLI to the
   wrong path and fails with "Cannot find module".
+- Stop the Expo dev server before installing packages; its file watcher makes
+  installs fail with "concurrent package import did not settle".
+- If the phone can't reach the dev server on Wi-Fi (VPN, public network
+  profile), try `pnpm mobile --tunnel`.
 - Web: `pnpm web` (Next.js)
 - Type check everything: `pnpm typecheck`
+- Hosted database (Supabase CLI v3 defaults to the LOCAL database, so these
+  pass `--remote`): `pnpm db:push` applies migrations, `pnpm db:migrations`
+  lists them.
+- Edge Functions: `pnpm functions:deploy <name>` (no Docker needed). Set
+  secrets with `pnpm exec supabase secrets set --env-file supabase/functions/.env`.
 
 ## Framework notes
 
@@ -83,13 +92,17 @@ official docs for the installed versions. Do not rely on memory.
 - Edge Functions: `supabase/functions/.env` (`DEEPGRAM_API_KEY`)
 - Only publishable keys go in client apps. Templates are the `.env.example` files.
 
-## Current phase: Phase 1 (prototype core loop)
+## Done: Phase 1 (prototype core loop)
 
-1. Monorepo scaffold
-2. Supabase project, `entries` table, RLS, private photo bucket
-3. Email auth on mobile and web
-4. Mobile: take photo, type description, save, list entries
-5. Web: log in and view the same entries
+Monorepo scaffold; Supabase `entries` table, RLS, private photo bucket; email
+auth on mobile and web; mobile photo + typed description + list; web list.
+
+## Current phase: Phase 2 (voice descriptions, mobile)
+
+1. `transcribe` Edge Function (session check, entitlement stub, Deepgram)
+2. Mobile: record up to 2 minutes, transcribe, edit, save as `source: voice`
+   (stays `voice` even if the transcript is edited)
+3. Audio clips are not stored. Web voice input is not in this phase.
 
 ## Out of scope for now
 
