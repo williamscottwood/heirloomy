@@ -26,6 +26,15 @@ all sharing one account and one subscription.
 - `description` text
 - `source` text, either `typed` or `voice`
 - `created_at` timestamptz
+- `description_tsv` generated full-text index over `description` (search)
+
+`entry_recordings` (every voice take saved with an entry)
+- `id` uuid, primary key
+- `entry_id` uuid, references entries (deleted with the entry)
+- `user_id` uuid, references auth.users
+- `audio_path` text (path in the private `entry-audio` bucket:
+  `<user_id>/<entry_id>/<file>.m4a`)
+- `duration_ms` integer, `position` integer (playback order), `created_at`
 
 ## Architecture rules
 
@@ -38,7 +47,8 @@ all sharing one account and one subscription.
   transcription) runs in an Edge Function that checks the user's session first.
 - API keys and secrets live only in Edge Function secrets or server-side env
   vars. Never put them in client code or commit them.
-- The photo bucket is private. Serve photos with short-lived signed URLs.
+- The photo and audio buckets are private. Serve files with short-lived
+  signed URLs. Deleting an entry must also delete its photo and recordings.
 - Voice flow: client records audio, uploads it to the transcription Edge
   Function, the function returns text, the user edits it, then saves. Never
   auto-save a transcript without the user seeing it.
@@ -102,16 +112,23 @@ official docs for the installed versions. Do not rely on memory.
 Monorepo scaffold; Supabase `entries` table, RLS, private photo bucket; email
 auth on mobile and web; mobile photo + typed description + list; web list.
 
-## Current phase: Phase 2 (voice descriptions, mobile)
+## Done: Phase 2 (voice descriptions, mobile) and follow-ups
 
-1. `transcribe` Edge Function (session check, entitlement stub, Deepgram)
-2. Mobile: record up to 2 minutes, transcribe, edit, save as `source: voice`
-   (stays `voice` even if the transcript is edited)
-3. Audio clips are not stored. Web voice input is not in this phase.
+- `transcribe` Edge Function (session check, entitlement stub, Deepgram)
+- Mobile: record takes of up to 2 minutes each, transcribe, edit, save as
+  `source: voice` (stays `voice` even if the transcript is edited)
+- Every take that produced text is stored in `entry_recordings` and can be
+  played back on mobile and web
+- Edit description and delete entries (mobile and web)
+- Full-text search of descriptions (mobile and web, whole words only)
+- Website "family album" theme; larger text and photos for older users
+
+Not yet: web voice input, partial-word search, deleting single recordings.
 
 ## Out of scope for now
 
-Billing and paywall, Sign in with Apple/Google, account deletion, push
+Billing and paywall, Sign in with Apple/Google, account deletion (when built,
+it must remove photos AND voice recordings; recordings are personal data), push
 notifications, store submission, mobile UI polish. These come in later phases.
 
 ## How to work with me
