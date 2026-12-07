@@ -1,8 +1,14 @@
-# Project: Photo Description App
+# Project: Heirloom Voices (photo description app)
 
 A subscription app where users take a photo and describe it by typing or by
 speaking (voice is transcribed to text). Clients: iOS, Android, and a website,
 all sharing one account and one subscription.
+
+Product name: **Heirloom Voices**. Tagline: "The stories behind the things we
+keep, told in the voices of the people who kept them." Focus: family heirlooms,
+even the simplest possessions, and hearing relatives tell their provenance in
+their own voices. The site name and tagline live in
+`apps/web/src/app/album-header.tsx`; the app name is in `apps/mobile/app.json`.
 
 ## Stack
 
@@ -66,12 +72,15 @@ all sharing one account and one subscription.
   why it is needed.
 - Check current official docs for Expo, Supabase, and RevenueCat rather than
   relying on memory, since their APIs change quickly.
-- Mobile UI is simple and functional (no theme yet): shared large-text
-  components in `apps/mobile/src/ui.tsx` (`AppText`, `AppButton`), photos in
-  a 2-column grid. The website has a clean, nostalgic "family album" theme
-  (cream paper, sepia text, serif headings, photos as bordered prints in a
-  3-column grid, small SVG heirloom illustrations in
-  `apps/web/src/app/heirlooms.tsx`). Keep new web UI consistent with it.
+- The website has a clean, nostalgic "family album" theme (cream paper,
+  sepia text, serif headings, photos as bordered prints in a 3-column grid,
+  small SVG heirloom illustrations in `apps/web/src/app/heirlooms.tsx`).
+  Keep new web UI consistent with it.
+- The mobile app carries the theme subtly: the same colours (`COLORS` in
+  `apps/mobile/src/ui.tsx`, matching `globals.css`), the phone's built-in
+  serif (Georgia) for titles and captions, photo tiles framed like small
+  prints in a 2-column grid. Use `AppText`, `AppButton`, `inputStyle` and
+  `SCREEN_OPTIONS` from `ui.tsx` rather than hard-coded colours.
 - The audience skews older: keep text large (mobile `src/ui.tsx` sizes, web
   base font 125%), contrast high, and tap targets big.
 - No icon library, by choice: draw icons with plain Views on mobile (see
@@ -133,7 +142,8 @@ auth on mobile and web; mobile photo + typed description + list; web list.
   per-take players on the mobile Entry screen and web edit page
 - Edit description and delete entries (mobile and web)
 - Full-text search of descriptions (mobile and web, whole words only)
-- Website "family album" theme; larger text for older users
+- Website "family album" theme, carried subtly into the app; larger text for
+  older users; small Sign out link at the top right of the app's home screen
 - Home grids: 2 columns on mobile, 3 on web (2 on tablets, 1 on phones)
 
 Not yet: web voice input, partial-word search, deleting single recordings,
@@ -150,8 +160,8 @@ Needs Apple Developer, Google Play Console, RevenueCat and Stripe accounts
 
 Sign in with Apple/Google, account deletion (when built, it must remove photos
 AND voice recordings; recordings are personal data), push notifications, store
-submission, a privacy policy (must mention voice recordings), mobile theme.
-These come after Phase 3.
+submission, a privacy policy (must mention voice recordings). These come
+after Phase 3.
 
 ## How to work with me
 
