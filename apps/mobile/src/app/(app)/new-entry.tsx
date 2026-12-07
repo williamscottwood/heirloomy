@@ -240,7 +240,8 @@ const styles = StyleSheet.create({
   container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
   row: { flexDirection: "row", justifyContent: "space-around" },
   recordRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
-  preview: { width: "100%", height: 300, backgroundColor: "#eee" },
+  // Tall enough that portrait photos fill the screen width.
+  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
   placeholder: { textAlign: "center", paddingVertical: 40, color: "#666" },
   input: {
     borderWidth: 1,

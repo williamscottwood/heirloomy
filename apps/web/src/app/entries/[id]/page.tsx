@@ -40,7 +40,7 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
     <div className="flex flex-col gap-4 w-full max-w-2xl">
       {entry.photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={entry.photoUrl} alt={entry.description} className="w-full max-h-[480px] object-contain bg-gray-100 rounded" />
+        <img src={entry.photoUrl} alt={entry.description} className="w-full max-h-[800px] object-contain bg-gray-100 rounded" />
       ) : (
         <div className="w-full h-64 bg-gray-200 rounded" />
       )}

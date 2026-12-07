@@ -57,7 +57,8 @@ async function SignedInHome() {
 
 function EntryItem({ entry }: { entry: EntryWithPhoto }) {
   return (
-    <li className="flex gap-4 border-b pb-6">
+    // Photo spans the column so it is easy to see; text sits below.
+    <li className="flex flex-col gap-3 border-b pb-6">
       {entry.photoUrl ? (
         // Plain <img>: signed URLs are short-lived and per-user, so Next's
         // image optimizer would add config without any benefit yet.
@@ -65,10 +66,10 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
         <img
           src={entry.photoUrl}
           alt={entry.description}
-          className="w-40 h-40 object-cover rounded"
+          className="w-full max-h-[640px] object-contain bg-gray-100 rounded"
         />
       ) : (
-        <div className="w-40 h-40 bg-gray-200 rounded" />
+        <div className="w-full h-96 bg-gray-200 rounded" />
       )}
       <div className="flex flex-col gap-2">
         <p className="whitespace-pre-wrap">{entry.description}</p>

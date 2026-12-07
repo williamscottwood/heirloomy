@@ -123,7 +123,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { marginTop: 16 + DEV_MENU_TOP_SPACE },
   container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
-  preview: { width: "100%", height: 300, backgroundColor: "#eee" },
+  // Tall enough that portrait photos fill the screen width.
+  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
   placeholder: { textAlign: "center", paddingVertical: 40, color: "#666" },
   meta: { color: "#666", fontSize: 12 },
   input: {

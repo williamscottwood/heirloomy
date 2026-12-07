@@ -94,7 +94,7 @@ function EntryRow({ entry, onPress }: { entry: EntryWithPhoto; onPress: () => vo
       accessibilityHint="Opens the entry to edit or delete it"
     >
       {entry.photoUrl ? (
-        <Image source={{ uri: entry.photoUrl }} style={styles.thumb} />
+        <Image source={{ uri: entry.photoUrl }} style={styles.thumb} resizeMode="contain" />
       ) : (
         <View style={[styles.thumb, styles.thumbMissing]} />
       )}
@@ -110,11 +110,12 @@ const styles = StyleSheet.create({
   list: { padding: 16, gap: 12 },
   header: { gap: 8, marginBottom: 8, marginTop: DEV_MENU_TOP_SPACE },
   empty: { textAlign: "center", color: "#666", paddingVertical: 40 },
-  row: { flexDirection: "row", gap: 12 },
+  // Photos span the full width so they are easy to see; text sits below.
+  row: { gap: 8, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "#ddd" },
   rowPressed: { opacity: 0.6 },
-  thumb: { width: 72, height: 72, borderRadius: 4 },
+  thumb: { width: "100%", aspectRatio: 1, borderRadius: 6, backgroundColor: "#eee" },
   thumbMissing: { backgroundColor: "#ddd" },
-  rowText: { flex: 1, gap: 4 },
+  rowText: { gap: 4 },
   date: { color: "#666", fontSize: 12 },
   footer: { marginTop: 24 },
 });
