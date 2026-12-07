@@ -10,14 +10,14 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(authenticate, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-3 w-full max-w-sm">
+    <form action={formAction} className="flex flex-col gap-4 w-full">
       <input
         name="email"
         type="email"
         placeholder="Email"
         autoComplete="email"
         required
-        className="border border-gray-300 rounded px-3 py-2"
+        className="input"
       />
       <input
         name="password"
@@ -25,14 +25,14 @@ export function LoginForm() {
         placeholder="Password"
         autoComplete="current-password"
         required
-        className="border border-gray-300 rounded px-3 py-2"
+        className="input"
       />
       <button
         type="submit"
         name="intent"
         value="sign-in"
         disabled={pending}
-        className="border rounded px-3 py-2"
+        className="btn"
       >
         Sign in
       </button>
@@ -41,11 +41,11 @@ export function LoginForm() {
         name="intent"
         value="sign-up"
         disabled={pending}
-        className="border rounded px-3 py-2"
+        className="btn btn-secondary"
       >
         Create account
       </button>
-      {pending && <p>Working...</p>}
+      {pending && <p className="text-muted">Working...</p>}
       {state.message && <p>{state.message}</p>}
     </form>
   );

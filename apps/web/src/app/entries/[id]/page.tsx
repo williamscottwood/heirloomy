@@ -6,20 +6,22 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
+import { AlbumHeader } from "../../album-header";
+
 import { EntryForm } from "./entry-form";
 
 export default function EntryPage({ params }: PageProps<"/entries/[id]">) {
   return (
-    <main className="flex flex-col items-center gap-6 p-8">
-      <div className="flex items-center gap-4 w-full max-w-2xl">
-        <Link href="/" className="underline">
-          Back
+    <main className="flex flex-col items-center gap-8 px-6 py-10">
+      <AlbumHeader title="Edit entry" />
+      <div className="w-full max-w-2xl">
+        <Link href="/" className="link">
+          ← Back to the album
         </Link>
-        <h1 className="text-xl font-semibold">Entry</h1>
       </div>
       {/* params and the session cookie are request-time data, so they stream
           in behind a boundary (required with Cache Components). */}
-      <Suspense fallback={<p>Loading...</p>}>
+      <Suspense fallback={<p className="text-muted">Loading...</p>}>
         <EntryEditor params={params} />
       </Suspense>
     </main>
@@ -39,12 +41,16 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
   return (
     <div className="flex flex-col gap-4 w-full max-w-2xl">
       {entry.photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={entry.photoUrl} alt={entry.description} className="w-full max-h-[800px] object-contain bg-gray-100 rounded" />
+        <div className="print">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[800px]" />
+        </div>
       ) : (
-        <div className="w-full h-64 bg-gray-200 rounded" />
+        <div className="print">
+          <div className="print-photo h-64" />
+        </div>
       )}
-      <p className="text-sm text-gray-500">
+      <p className="text-sm text-muted">
         {new Date(entry.created_at).toLocaleString()} · {entry.source}
       </p>
       <EntryForm id={entry.id} description={entry.description} />

@@ -13,7 +13,7 @@ export function EntryForm({ id, description }: { id: string; description: string
   const busy = saving || deleting;
 
   return (
-    <div className="flex flex-col gap-3 w-full">
+    <div className="flex flex-col gap-4 w-full">
       <form action={saveAction} className="flex flex-col gap-3">
         <textarea
           name="description"
@@ -21,9 +21,9 @@ export function EntryForm({ id, description }: { id: string; description: string
           maxLength={MAX_DESCRIPTION_LENGTH}
           required
           rows={6}
-          className="border border-gray-300 rounded px-3 py-2"
+          className="input font-serif text-xl leading-relaxed"
         />
-        <button type="submit" disabled={busy} className="border rounded px-3 py-2">
+        <button type="submit" disabled={busy} className="btn">
           {saving ? "Saving..." : "Save"}
         </button>
       </form>
@@ -36,7 +36,7 @@ export function EntryForm({ id, description }: { id: string; description: string
           }
         }}
       >
-        <button type="submit" disabled={busy} className="border border-red-600 text-red-600 rounded px-3 py-2 w-full">
+        <button type="submit" disabled={busy} className="btn btn-danger w-full">
           {deleting ? "Deleting..." : "Delete entry"}
         </button>
       </form>
