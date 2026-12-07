@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export type AppSupabaseClient = SupabaseClient;
+export type { Session, User } from "@supabase/supabase-js";
 
 /**
  * Build a Supabase client. Each app passes its own env values and,
