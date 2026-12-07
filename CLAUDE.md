@@ -106,6 +106,12 @@ their own voices. The site name and tagline live in
 - If the phone can't reach the dev server on Wi-Fi (VPN, public network
   profile), try `pnpm mobile --tunnel`.
 - Web: `pnpm web` (Next.js)
+- Hosting: the website runs on Vercel (Hobby plan, root `apps/web`, env vars
+  `NEXT_PUBLIC_SUPABASE_*` plus `ENABLE_EXPERIMENTAL_COREPACK=1` so pnpm 12 is
+  used). Every push to `main` on GitHub redeploys it. Live at
+  https://www.heirloomy.com (heirloomy.com redirects there; DNS stays at
+  GoDaddy: an A record and a www CNAME). Supabase Auth Site URL is
+  https://www.heirloomy.com.
 - Type check everything: `pnpm typecheck`
 - Hosted database (Supabase CLI v3 defaults to the LOCAL database, so these
   pass `--remote`): `pnpm db:push` applies migrations, `pnpm db:migrations`
@@ -165,6 +171,8 @@ RevenueCat entitlements, Apple/Google in-app purchase, Stripe on web, paywall,
 and replacing the `hasActiveSubscription` stub with a real server-side check.
 Needs Apple Developer, Google Play Console, RevenueCat and Stripe accounts
 (the user sets these up).
+Move Vercel to the Pro plan before charging anyone: Hobby is for
+non-commercial use only.
 
 ## Later: Phase 4 (family sharing and keepsake wishes)
 
