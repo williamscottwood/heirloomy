@@ -1,20 +1,15 @@
 import {
-  PHOTO_BUCKET,
-  addRecordings,
+  addTakesToEntry,
+  createEntry,
   deleteEntry,
   deleteRecording,
   getEntryWithPhoto,
   listEntriesWithPhotos,
-  newPhotoFilename,
-  photoPath,
-  removeUploadedTakes,
   updateEntryDescription,
-  uploadTakes,
-  validateNewEntry,
-  type Entry,
+  validateDescription,
   type EntrySource,
   type EntryWithPhoto,
-  type NewEntry,
+  type NewTake,
 } from "@app/shared";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -43,11 +38,15 @@ async function toUploadableJpeg(uri: string): Promise<string> {
 /** `uri` is a temporary local copy, for playback before saving. */
 export type RecordedClip = { audio: ArrayBuffer; durationMs: number; uri: string };
 
+/** The app records AAC in .m4a files. */
+function toTakes(clips: RecordedClip[]): NewTake[] {
+  return clips.map((clip) => ({ audio: clip.audio, durationMs: clip.durationMs, contentType: "audio/mp4" }));
+}
+
 /**
- * Uploads the photo, inserts the entry row, then uploads each recording and
- * links it to the entry. If anything fails partway, everything saved so far
- * is removed again, so there are no half-saved entries or stray files.
- * Throws an Error with a message that is safe to show the user.
+ * Shrinks the photo, then saves the entry with its recordings (shared with
+ * the website: nothing is left half-saved if a step fails). Throws an Error
+ * with a message that is safe to show the user.
  */
 export async function saveEntry(params: {
   userId: string;
@@ -56,79 +55,39 @@ export async function saveEntry(params: {
   source: EntrySource;
   clips: RecordedClip[];
 }): Promise<void> {
-  const path = photoPath(params.userId, newPhotoFilename());
-  const entry: NewEntry = {
-    image_path: path,
-    description: params.description.trim(),
-    source: params.source,
-  };
-
-  const invalid = validateNewEntry(entry);
+  // Check the text before the slow photo conversion.
+  const invalid = validateDescription(params.description);
   if (invalid) {
     throw new Error(invalid);
   }
-
   const jpegUri = await toUploadableJpeg(params.photoUri);
-  const bytes = await new File(jpegUri).arrayBuffer();
-
-  const bucket = supabase.storage.from(PHOTO_BUCKET);
-  const { error: uploadError } = await bucket.upload(path, bytes, {
-    contentType: "image/jpeg",
+  const photo = await new File(jpegUri).arrayBuffer();
+  await createEntry(supabase, {
+    userId: params.userId,
+    photo,
+    description: params.description,
+    source: params.source,
+    takes: toTakes(params.clips),
   });
-  if (uploadError) {
-    throw new Error(`Photo upload failed: ${uploadError.message}`);
-  }
-
-  const { data: inserted, error: insertError } = await supabase
-    .from("entries")
-    .insert(entry)
-    .select("id")
-    .single();
-  const saved: Pick<Entry, "id"> | null = inserted;
-  if (insertError || !saved) {
-    await bucket.remove([path]);
-    throw new Error(`Saving the entry failed: ${insertError?.message ?? "no entry returned"}`);
-  }
-
-  try {
-    await addClipsToEntry({ userId: params.userId, entryId: saved.id, clips: params.clips, firstPosition: 0 });
-  } catch (error) {
-    // Undo the whole save so the user can simply try again. Done directly
-    // (not via deleteEntry) so the cleanup can't fail for the same reason the
-    // save did. addClipsToEntry has already removed its own uploads.
-    await supabase.from("entries").delete().eq("id", saved.id);
-    await bucket.remove([path]);
-    throw error;
-  }
 }
 
 /**
- * Uploads voice takes and links them to an existing entry, numbered from
- * `firstPosition` so they play after any recordings it already has. If
- * anything fails, the files uploaded so far are removed again and nothing is
- * linked. Throws an Error with a message that is safe to show the user.
+ * Uploads voice takes and links them to an existing entry, after any
+ * recordings it already has. Throws an Error with a message that is safe to
+ * show the user.
  */
-export async function addClipsToEntry(params: {
+export function addClipsToEntry(params: {
   userId: string;
   entryId: string;
   clips: RecordedClip[];
   firstPosition: number;
 }): Promise<void> {
-  if (params.clips.length === 0) {
-    return;
-  }
-  const recordings = await uploadTakes(supabase, {
+  return addTakesToEntry(supabase, {
     userId: params.userId,
     entryId: params.entryId,
-    takes: params.clips.map((clip) => ({ audio: clip.audio, durationMs: clip.durationMs, contentType: "audio/mp4" })),
+    takes: toTakes(params.clips),
     firstPosition: params.firstPosition,
   });
-  try {
-    await addRecordings(supabase, params.entryId, recordings);
-  } catch (error) {
-    await removeUploadedTakes(supabase, recordings);
-    throw error;
-  }
 }
 
 export type { EntryWithPhoto } from "@app/shared";

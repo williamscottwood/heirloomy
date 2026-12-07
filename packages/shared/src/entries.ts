@@ -1,7 +1,16 @@
 import type { AppSupabaseClient } from "./client";
-import { AUDIO_BUCKET, PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS, audioPath, baseAudioType, newAudioFilename } from "./constants";
-import type { Entry, EntryRecording, NewRecording } from "./types";
-import { validateDescription } from "./validation";
+import {
+  AUDIO_BUCKET,
+  PHOTO_BUCKET,
+  SIGNED_URL_TTL_SECONDS,
+  audioPath,
+  baseAudioType,
+  newAudioFilename,
+  newPhotoFilename,
+  photoPath,
+} from "./constants";
+import type { Entry, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
+import { validateDescription, validateNewEntry } from "./validation";
 
 /** A saved voice recording with a short-lived signed URL for playback. */
 export type RecordingWithUrl = Pick<EntryRecording, "id" | "audio_path" | "duration_ms" | "position"> & {
@@ -267,4 +276,81 @@ export async function listEntriesWithPhotos(
   // so its result type also allows a single row.
   const rows: EntryRow[] = Array.isArray(data) ? data : data ? [data] : [];
   return withMedia(client, rows);
+}
+
+/**
+ * Uploads voice takes and links them to an existing entry, numbered from
+ * `firstPosition` so they play after any recordings it already has. If
+ * anything fails, the files uploaded so far are removed again and nothing is
+ * linked. Throws an Error with a message that is safe to show the user.
+ */
+export async function addTakesToEntry(
+  client: AppSupabaseClient,
+  params: { userId: string; entryId: string; takes: NewTake[]; firstPosition: number },
+): Promise<void> {
+  if (params.takes.length === 0) {
+    return;
+  }
+  const recordings = await uploadTakes(client, params);
+  try {
+    await addRecordings(client, params.entryId, recordings);
+  } catch (error) {
+    await removeUploadedTakes(client, recordings);
+    throw error;
+  }
+}
+
+/**
+ * Creates a new entry: uploads the photo (already a JPEG, shrunk by the
+ * caller), inserts the entry row, then uploads and links each voice take.
+ * If anything fails partway, everything saved so far is removed again, so
+ * there are no half-saved entries or stray files. Used by the app and the
+ * website. Returns the new entry's id. Throws an Error with a message that
+ * is safe to show the user.
+ */
+export async function createEntry(
+  client: AppSupabaseClient,
+  params: {
+    userId: string;
+    photo: ArrayBuffer | Blob;
+    description: string;
+    source: EntrySource;
+    takes: NewTake[];
+  },
+): Promise<string> {
+  const path = photoPath(params.userId, newPhotoFilename());
+  const entry: NewEntry = {
+    image_path: path,
+    description: params.description.trim(),
+    source: params.source,
+  };
+  const invalid = validateNewEntry(entry);
+  if (invalid) {
+    throw new Error(invalid);
+  }
+
+  const bucket = client.storage.from(PHOTO_BUCKET);
+  const { error: uploadError } = await bucket.upload(path, params.photo, { contentType: "image/jpeg" });
+  if (uploadError) {
+    throw new Error(`Photo upload failed: ${uploadError.message}`);
+  }
+
+  const { data: inserted, error: insertError } = await client.from("entries").insert(entry).select("id").single();
+  const saved: Pick<Entry, "id"> | null = inserted;
+  if (insertError || !saved) {
+    await bucket.remove([path]);
+    throw new Error(`Saving the entry failed: ${insertError?.message ?? "no entry returned"}`);
+  }
+
+  try {
+    await addTakesToEntry(client, { userId: params.userId, entryId: saved.id, takes: params.takes, firstPosition: 0 });
+  } catch (error) {
+    // Undo the whole save so the user can simply try again. Done directly
+    // (not via deleteEntry) so the cleanup can't fail for the same reason the
+    // save did. addTakesToEntry has already removed its own uploads.
+    await client.from("entries").delete().eq("id", saved.id);
+    await bucket.remove([path]);
+    throw error;
+  }
+  return saved.id;
 }
