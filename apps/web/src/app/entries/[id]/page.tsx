@@ -6,26 +6,35 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-import { AlbumHeader } from "../../album-header";
+import { AccountMenu } from "../../account-menu";
+import { PageTitle, SiteFooter, SiteHeader } from "../../album-header";
 import { Recordings } from "../../recordings";
 
 import { EntryForm } from "./entry-form";
 
 export default function EntryPage({ params }: PageProps<"/entries/[id]">) {
   return (
-    <main className="flex flex-col items-center gap-8 px-6 py-10">
-      <AlbumHeader title="Edit entry" />
-      <div className="w-full max-w-2xl">
-        <Link href="/" className="link">
-          ← Back to the album
-        </Link>
-      </div>
-      {/* params and the session cookie are request-time data, so they stream
-          in behind a boundary (required with Cache Components). */}
-      <Suspense fallback={<p className="text-muted">Loading...</p>}>
-        <EntryEditor params={params} />
-      </Suspense>
-    </main>
+    <>
+      <SiteHeader>
+        <Suspense fallback={null}>
+          <AccountMenu />
+        </Suspense>
+      </SiteHeader>
+      <main className="flex flex-1 flex-col items-center gap-8 px-6 py-12">
+        <div className="w-full max-w-2xl">
+          <Link href="/" className="link">
+            ← Back to your heirlooms
+          </Link>
+        </div>
+        <PageTitle title="Edit entry" />
+        {/* params and the session cookie are request-time data, so they stream
+            in behind a boundary (required with Cache Components). */}
+        <Suspense fallback={<p className="text-muted">Loading...</p>}>
+          <EntryEditor params={params} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 

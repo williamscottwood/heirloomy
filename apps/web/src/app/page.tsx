@@ -6,28 +6,35 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-import { signOut } from "./actions";
-import { AlbumHeader, HeirloomStory, TAGLINE } from "./album-header";
+import { AccountMenu } from "./account-menu";
+import { Intro, SiteFooter, SiteHeader } from "./album-header";
 import { PhotoFrame, Teacup } from "./heirlooms";
 import { PlayAllButton } from "./play-all-button";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="flex flex-col items-center gap-8 px-6 py-10">
-      <AlbumHeader subtitle={TAGLINE} />
-      <HeirloomStory />
-      {/* Reads the session cookie and the ?q= search, which are request-time
-          data, so it streams in behind a boundary. */}
-      <Suspense fallback={<p className="text-muted">Loading...</p>}>
-        <SignedInHome searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <>
+      <SiteHeader>
+        <Suspense fallback={null}>
+          <AccountMenu />
+        </Suspense>
+      </SiteHeader>
+      <main className="flex flex-1 flex-col items-center gap-14 px-6 py-12">
+        <Intro />
+        {/* Reads the session cookie and the ?q= search, which are request-time
+            data, so it streams in behind a boundary. */}
+        <Suspense fallback={<p className="text-muted">Loading...</p>}>
+          <SignedInHome searchParams={searchParams} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 
 async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   // Redirects to /login when signed out, before anything is fetched.
-  const user = await getCurrentUser();
+  await getCurrentUser();
   const supabase = await createClient();
   const { q } = await searchParams;
   const search = (typeof q === "string" ? q : "").trim();
@@ -42,19 +49,15 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
 
   return (
     // Wide enough for three photos across; the controls stay a readable width.
-    <div className="flex flex-col items-center gap-8 w-full max-w-6xl">
-      <div className="flex flex-wrap items-center justify-center gap-4 text-muted">
-        <p>Signed in as {user.email}</p>
-        <form action={signOut}>
-          <button type="submit" className="btn btn-secondary">
-            Sign out
-          </button>
-        </form>
-      </div>
+    <section className="flex flex-col gap-6 w-full max-w-6xl border-t border-line pt-10" aria-labelledby="your-heirlooms">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <h2 id="your-heirlooms" className="font-serif text-3xl font-semibold">
+          Your heirlooms
+        </h2>
 
       {/* A GET form: the search goes into the URL (/?q=teacup), so Back and
           bookmarks work. next/form makes it a client-side navigation. */}
-      <Form action="/" className="flex flex-col sm:flex-row gap-3 w-full max-w-2xl" role="search">
+      <Form action="/" className="flex flex-col sm:flex-row gap-3 w-full lg:max-w-xl" role="search">
         <label htmlFor="q" className="sr-only">
           Search descriptions
         </label>
@@ -72,9 +75,10 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
           Search
         </button>
       </Form>
+      </div>
 
       {search && !error && (
-        <p className="text-muted -mt-4 w-full max-w-2xl">
+        <p className="text-muted">
           {entries.length > 0 &&
             `${entries.length === 1 ? "1 entry matches" : `${entries.length} entries match`} “${search}”. `}
           <Link href="/" className="link">
@@ -106,7 +110,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
           <EntryItem key={entry.id} entry={entry} />
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
