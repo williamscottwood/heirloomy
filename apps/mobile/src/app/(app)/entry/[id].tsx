@@ -6,6 +6,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -14,7 +15,9 @@ import {
 } from "react-native";
 
 import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
+import { useSession } from "../../../ctx";
 import {
+  addClipsToEntry,
   getEntry,
   removeEntry,
   removeRecording,
@@ -24,6 +27,8 @@ import {
 import { PlayAllButton } from "../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../RecordingsPlayer";
 import { AppButton, AppText, COLORS, inputStyle } from "../../../ui";
+import { appendTranscript, useVoiceTakes } from "../../../useVoiceTakes";
+import { VoiceControls } from "../../../VoiceControls";
 
 export default function EntryScreen() {
   const router = useRouter();
@@ -33,6 +38,26 @@ export default function EntryScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [needsSettings, setNeedsSettings] = useState(false);
+  const { session } = useSession();
+
+  // New takes recorded on this screen: their text is added to the
+  // description for editing, and they are saved with it when Save is pressed.
+  const voice = useVoiceTakes({
+    onText: (text) => setDescription((previous) => appendTranscript(previous, text)),
+    onMessage: (text) => {
+      setMessage(text);
+      setNeedsSettings(false);
+    },
+    onPermissionProblem: (canAskAgain) => {
+      if (canAskAgain) {
+        setMessage("Allow access to your microphone to continue.");
+      } else {
+        setMessage("Access to your microphone is turned off. Turn it on in Settings.");
+        setNeedsSettings(true);
+      }
+    },
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -55,10 +80,21 @@ export default function EntryScreen() {
   }, [id]);
 
   async function save() {
+    if (!entry || !session) {
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
-      await updateDescription(id, description);
+      // The description first: if the recordings then fail, pressing Save
+      // again only retries the recordings, so nothing is saved twice.
+      if (description.trim() !== entry.description) {
+        await updateDescription(id, description);
+        setEntry({ ...entry, description: description.trim() });
+      }
+      // New takes play after the ones already saved.
+      const firstPosition = Math.max(-1, ...entry.recordings.map((r) => r.position)) + 1;
+      await addClipsToEntry({ userId: session.user.id, entryId: id, clips: voice.clips, firstPosition });
       router.back();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
@@ -116,8 +152,9 @@ export default function EntryScreen() {
     return <ActivityIndicator style={styles.loading} />;
   }
 
-  const changed = !!entry && description.trim() !== entry.description;
-  const canSave = changed && description.trim().length > 0 && !busy;
+  const working = busy || voice.status !== "idle";
+  const changed = (!!entry && description.trim() !== entry.description) || voice.clips.length > 0;
+  const canSave = changed && description.trim().length > 0 && !working;
 
   return (
     <KeyboardAvoidingView
@@ -138,7 +175,7 @@ export default function EntryScreen() {
             <RecordingsPlayer
               recordings={entry.recordings}
               onDelete={confirmDeleteRecording}
-              disabled={busy}
+              disabled={working}
             />
             <View style={styles.descriptionRow}>
               <TextInput
@@ -147,18 +184,23 @@ export default function EntryScreen() {
                 onChangeText={setDescription}
                 multiline
                 maxLength={MAX_DESCRIPTION_LENGTH}
-                editable={!busy}
+                editable={!working}
               />
               <PlayAllButton
-                sources={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
-                disabled={busy}
+                sources={[
+                  ...entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : [])),
+                  ...voice.clips.map((clip) => clip.uri),
+                ]}
+                disabled={working}
               />
             </View>
+            <VoiceControls voice={voice} disabled={busy} firstLabel="Add a recording" />
             <AppButton title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
-            <AppButton title="Delete entry" color={COLORS.danger} onPress={confirmDelete} disabled={busy} />
+            <AppButton title="Delete entry" color={COLORS.danger} onPress={confirmDelete} disabled={working} />
           </>
         )}
         {message && <AppText>{message}</AppText>}
+        {needsSettings && <AppButton title="Open Settings" onPress={() => Linking.openSettings()} />}
       </ScrollView>
     </KeyboardAvoidingView>
   );

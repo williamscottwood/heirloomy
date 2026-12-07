@@ -92,6 +92,30 @@ export async function saveEntry(params: {
     throw new Error(`Saving the entry failed: ${insertError?.message ?? "no entry returned"}`);
   }
 
+  try {
+    await addClipsToEntry({ userId: params.userId, entryId: saved.id, clips: params.clips, firstPosition: 0 });
+  } catch (error) {
+    // Undo the whole save so the user can simply try again. Done directly
+    // (not via deleteEntry) so the cleanup can't fail for the same reason the
+    // save did. addClipsToEntry has already removed its own uploads.
+    await supabase.from("entries").delete().eq("id", saved.id);
+    await bucket.remove([path]);
+    throw error;
+  }
+}
+
+/**
+ * Uploads voice takes and links them to an existing entry, numbered from
+ * `firstPosition` so they play after any recordings it already has. If
+ * anything fails, the files uploaded so far are removed again and nothing is
+ * linked. Throws an Error with a message that is safe to show the user.
+ */
+export async function addClipsToEntry(params: {
+  userId: string;
+  entryId: string;
+  clips: RecordedClip[];
+  firstPosition: number;
+}): Promise<void> {
   if (params.clips.length === 0) {
     return;
   }
@@ -99,8 +123,9 @@ export async function saveEntry(params: {
   const uploadedAudio: string[] = [];
   try {
     const recordings: NewRecording[] = [];
-    for (const [position, clip] of params.clips.entries()) {
-      const audio_path = audioPath(params.userId, saved.id, newAudioFilename(position));
+    for (const [index, clip] of params.clips.entries()) {
+      const position = params.firstPosition + index;
+      const audio_path = audioPath(params.userId, params.entryId, newAudioFilename(position));
       const { error } = await audioBucket.upload(audio_path, clip.audio, { contentType: "audio/mp4" });
       if (error) {
         throw new Error(`Recording upload failed: ${error.message}`);
@@ -108,16 +133,11 @@ export async function saveEntry(params: {
       uploadedAudio.push(audio_path);
       recordings.push({ audio_path, duration_ms: Math.round(clip.durationMs), position });
     }
-    await addRecordings(supabase, saved.id, recordings);
+    await addRecordings(supabase, params.entryId, recordings);
   } catch (error) {
-    // Undo the whole save so the user can simply try again. Done directly
-    // (not via deleteEntry) so the cleanup can't fail for the same reason the
-    // save did. Deleting the entry row also removes any recording rows.
     if (uploadedAudio.length > 0) {
       await audioBucket.remove(uploadedAudio);
     }
-    await supabase.from("entries").delete().eq("id", saved.id);
-    await bucket.remove([path]);
     throw error;
   }
 }
