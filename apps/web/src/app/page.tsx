@@ -1,4 +1,5 @@
 import { listEntriesWithPhotos, type EntryWithPhoto } from "@app/shared";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
@@ -72,6 +73,9 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
       <div className="flex flex-col gap-2">
         <p className="whitespace-pre-wrap">{entry.description}</p>
         <p className="text-sm text-gray-500">{new Date(entry.created_at).toLocaleString()}</p>
+        <Link href={`/entries/${entry.id}`} className="underline text-sm">
+          Edit or delete
+        </Link>
       </div>
     </li>
   );
