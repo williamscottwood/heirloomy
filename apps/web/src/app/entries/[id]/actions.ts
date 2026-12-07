@@ -1,6 +1,6 @@
 "use server";
 
-import { deleteEntry, deleteRecording, updateEntryDescription } from "@app/shared";
+import { addRecordings, deleteEntry, deleteRecording, updateEntryDescription, type NewRecording } from "@app/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -13,19 +13,54 @@ export type EntryFormState = { message: string | null };
 // (getCurrentUser redirects to /login), and RLS limits changes to the
 // signed-in user's own rows.
 
-export async function saveDescription(
+/** Checks the shape of recordings sent from the browser (never trust it). */
+function parseRecordings(value: unknown, folder: string): NewRecording[] | null {
+  if (!Array.isArray(value)) return null;
+  const recordings: NewRecording[] = [];
+  for (const item of value as unknown[]) {
+    if (!item || typeof item !== "object") return null;
+    const { audio_path, duration_ms, position } = item as Record<string, unknown>;
+    if (
+      typeof audio_path !== "string" ||
+      !audio_path.startsWith(folder) ||
+      audio_path.includes("..") ||
+      !Number.isInteger(duration_ms) ||
+      !Number.isInteger(position) ||
+      (duration_ms as number) < 0 ||
+      (position as number) < 0
+    ) {
+      return null;
+    }
+    recordings.push({ audio_path, duration_ms: duration_ms as number, position: position as number });
+  }
+  return recordings;
+}
+
+/**
+ * Saves the description and links any new recordings, which the browser has
+ * already uploaded to the user's own folder (RLS checks that too). The
+ * description goes first: if linking then fails, the browser removes the
+ * uploads and Save can simply be pressed again.
+ */
+export async function saveEntryEdits(
   id: string,
-  _prev: EntryFormState,
-  formData: FormData,
+  description: string,
+  newRecordings: unknown,
 ): Promise<EntryFormState> {
-  await getCurrentUser();
+  const user = await getCurrentUser();
+  const recordings = parseRecordings(newRecordings, `${user.id}/${id}/`);
+  if (!recordings) {
+    return { message: "Those recordings couldn't be saved. Refresh the page and try again." };
+  }
   const supabase = await createClient();
   try {
-    await updateEntryDescription(supabase, id, String(formData.get("description") ?? ""));
+    await updateEntryDescription(supabase, id, description);
+    await addRecordings(supabase, id, recordings);
   } catch (error) {
     return { message: error instanceof Error ? error.message : "Saving failed. Try again." };
   }
   revalidatePath("/");
+  revalidatePath(`/entries/${id}`);
   redirect("/");
 }
 

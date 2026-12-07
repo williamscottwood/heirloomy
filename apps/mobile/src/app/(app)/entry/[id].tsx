@@ -1,4 +1,4 @@
-import { MAX_DESCRIPTION_LENGTH, type RecordingWithUrl } from "@app/shared";
+import { MAX_DESCRIPTION_LENGTH, nextRecordingPosition, type RecordingWithUrl } from "@app/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -93,7 +93,7 @@ export default function EntryScreen() {
         setEntry({ ...entry, description: description.trim() });
       }
       // New takes play after the ones already saved.
-      const firstPosition = Math.max(-1, ...entry.recordings.map((r) => r.position)) + 1;
+      const firstPosition = nextRecordingPosition(entry.recordings);
       await addClipsToEntry({ userId: session.user.id, entryId: id, clips: voice.clips, firstPosition });
       router.back();
     } catch (error) {

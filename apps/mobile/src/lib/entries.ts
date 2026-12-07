@@ -1,22 +1,20 @@
 import {
-  AUDIO_BUCKET,
   PHOTO_BUCKET,
   addRecordings,
-  audioPath,
   deleteEntry,
   deleteRecording,
   getEntryWithPhoto,
   listEntriesWithPhotos,
-  newAudioFilename,
   newPhotoFilename,
   photoPath,
+  removeUploadedTakes,
   updateEntryDescription,
+  uploadTakes,
   validateNewEntry,
   type Entry,
   type EntrySource,
   type EntryWithPhoto,
   type NewEntry,
-  type NewRecording,
 } from "@app/shared";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -119,25 +117,16 @@ export async function addClipsToEntry(params: {
   if (params.clips.length === 0) {
     return;
   }
-  const audioBucket = supabase.storage.from(AUDIO_BUCKET);
-  const uploadedAudio: string[] = [];
+  const recordings = await uploadTakes(supabase, {
+    userId: params.userId,
+    entryId: params.entryId,
+    takes: params.clips.map((clip) => ({ audio: clip.audio, durationMs: clip.durationMs, contentType: "audio/mp4" })),
+    firstPosition: params.firstPosition,
+  });
   try {
-    const recordings: NewRecording[] = [];
-    for (const [index, clip] of params.clips.entries()) {
-      const position = params.firstPosition + index;
-      const audio_path = audioPath(params.userId, params.entryId, newAudioFilename(position));
-      const { error } = await audioBucket.upload(audio_path, clip.audio, { contentType: "audio/mp4" });
-      if (error) {
-        throw new Error(`Recording upload failed: ${error.message}`);
-      }
-      uploadedAudio.push(audio_path);
-      recordings.push({ audio_path, duration_ms: Math.round(clip.durationMs), position });
-    }
     await addRecordings(supabase, params.entryId, recordings);
   } catch (error) {
-    if (uploadedAudio.length > 0) {
-      await audioBucket.remove(uploadedAudio);
-    }
+    await removeUploadedTakes(supabase, recordings);
     throw error;
   }
 }

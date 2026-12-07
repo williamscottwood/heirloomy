@@ -1,5 +1,5 @@
 import type { AppSupabaseClient } from "./client";
-import { AUDIO_BUCKET, PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "./constants";
+import { AUDIO_BUCKET, PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS, audioPath, baseAudioType, newAudioFilename } from "./constants";
 import type { Entry, EntryRecording, NewRecording } from "./types";
 import { validateDescription } from "./validation";
 
@@ -126,6 +126,56 @@ export async function addRecordings(
   if (error) {
     throw new Error(`Saving the recordings failed: ${error.message}`);
   }
+}
+
+/** A recorded voice take waiting to be saved with an entry. */
+export type NewTake = {
+  audio: ArrayBuffer | Blob;
+  durationMs: number;
+  /** e.g. "audio/mp4" (the app, most browsers) or "audio/webm;codecs=opus". */
+  contentType: string;
+};
+
+/**
+ * Uploads voice takes to the user's private audio folder, numbered from
+ * `firstPosition` so they play after any recordings the entry already has.
+ * Returns the rows to link with `addRecordings`. If an upload fails, the
+ * files uploaded so far are removed again. Throws an Error with a message
+ * that is safe to show the user.
+ */
+export async function uploadTakes(
+  client: AppSupabaseClient,
+  params: { userId: string; entryId: string; takes: NewTake[]; firstPosition: number },
+): Promise<NewRecording[]> {
+  const bucket = client.storage.from(AUDIO_BUCKET);
+  const recordings: NewRecording[] = [];
+  try {
+    for (const [index, take] of params.takes.entries()) {
+      const position = params.firstPosition + index;
+      const audio_path = audioPath(params.userId, params.entryId, newAudioFilename(position, take.contentType));
+      const { error } = await bucket.upload(audio_path, take.audio, { contentType: baseAudioType(take.contentType) });
+      if (error) {
+        throw new Error(`Recording upload failed: ${error.message}`);
+      }
+      recordings.push({ audio_path, duration_ms: Math.round(take.durationMs), position });
+    }
+  } catch (error) {
+    await removeUploadedTakes(client, recordings);
+    throw error;
+  }
+  return recordings;
+}
+
+/** Removes files uploaded by `uploadTakes` (when saving them failed). */
+export async function removeUploadedTakes(client: AppSupabaseClient, recordings: NewRecording[]): Promise<void> {
+  if (recordings.length > 0) {
+    await client.storage.from(AUDIO_BUCKET).remove(recordings.map((r) => r.audio_path));
+  }
+}
+
+/** The position for the next recording added to an entry. */
+export function nextRecordingPosition(recordings: Pick<EntryRecording, "position">[]): number {
+  return Math.max(-1, ...recordings.map((r) => r.position)) + 1;
 }
 
 /**

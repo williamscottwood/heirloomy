@@ -1,4 +1,4 @@
-import { getEntryWithPhoto } from "@app/shared";
+import { getEntryWithPhoto, nextRecordingPosition } from "@app/shared";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -66,6 +66,8 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
       <Recordings recordings={entry.recordings} entryId={entry.id} />
       <EntryForm
         id={entry.id}
+        userId={entry.user_id}
+        nextPosition={nextRecordingPosition(entry.recordings)}
         description={entry.description}
         recordingUrls={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
       />
