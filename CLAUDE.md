@@ -62,7 +62,11 @@ all sharing one account and one subscription.
 
 - Install: `pnpm install`
 - Local Supabase: `pnpm db:start`, `pnpm db:reset` (needs Docker and the Supabase CLI)
-- Mobile: `pnpm mobile` (Expo). Add Expo packages with `npx expo install <pkg>`, not `pnpm add`.
+- Mobile: `pnpm mobile` (Expo). Add Expo packages with `pnpm exec expo install <pkg>`
+  (run in `apps/mobile`), not `pnpm add`.
+- Use `pnpm exec expo ...` wherever Expo docs or `apps/mobile/AGENTS.md` say
+  `npx expo ...`. In this pnpm workspace `npx` resolves the Expo CLI to the
+  wrong path and fails with "Cannot find module".
 - Web: `pnpm web` (Next.js)
 - Type check everything: `pnpm typecheck`
 
