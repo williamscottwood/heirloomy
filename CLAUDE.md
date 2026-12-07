@@ -142,15 +142,22 @@ auth on mobile and web; mobile photo + typed description + list; web list.
 - Playback: round play button beside the description (Entry and New entry
   screens, web edit page) and on each photo in the home grids; numbered
   per-take players on the mobile Entry screen and web edit page
-- Edit description and delete entries (mobile and web)
-- Full-text search of descriptions (mobile and web, whole words only)
+- Edit description and delete entries (mobile and web); delete single
+  recordings; record more takes on the edit screens (mobile Entry screen via
+  `useVoiceTakes` + `VoiceControls`; web edit page via `useBrowserRecorder`,
+  MediaRecorder, AAC .m4a where the browser supports it, else WebM)
+- Search (mobile and web): the `search_entries` database function matches
+  whole words (full text) or partial words ("tea" and "cup" find "teacup")
+- Shared voice code in `packages/shared`: `transcribeAudio` (calls the
+  `transcribe` function; it allows CORS from the website and localhost) and
+  `uploadTakes` / `addRecordings` for saving takes
 - Website "family album" theme, carried subtly into the app; larger text for
   older users; small Sign out link at the top right of the app's home screen
 - Home grids: 2 columns on mobile, 3 on web (2 on tablets, 1 on phones)
 
-Not yet: web voice input, partial-word search, deleting single recordings,
-sharing an album with family, recording who each keepsake should pass to,
-Android testing (only tested on iPhone so far).
+Not yet: creating new entries on the website (no photo upload there yet),
+Android testing (only tested on iPhone so far). Sharing and keepsake wishes
+are Phase 4.
 
 ## Next: Phase 3 (billing)
 
