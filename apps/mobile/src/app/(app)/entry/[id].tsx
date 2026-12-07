@@ -17,7 +17,7 @@ import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
 import { getEntry, removeEntry, updateDescription, type EntryWithPhoto } from "../../../lib/entries";
 import { PlayAllButton } from "../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../RecordingsPlayer";
-import { AppButton, AppText, FONT_SIZE } from "../../../ui";
+import { AppButton, AppText, COLORS, inputStyle } from "../../../ui";
 
 export default function EntryScreen() {
   const router = useRouter();
@@ -119,7 +119,7 @@ export default function EntryScreen() {
               />
             </View>
             <AppButton title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
-            <AppButton title="Delete entry" color="#c00" onPress={confirmDelete} disabled={busy} />
+            <AppButton title="Delete entry" color={COLORS.danger} onPress={confirmDelete} disabled={busy} />
           </>
         )}
         {message && <AppText>{message}</AppText>}
@@ -133,17 +133,9 @@ const styles = StyleSheet.create({
   loading: { marginTop: 16 + DEV_MENU_TOP_SPACE },
   container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
   // Tall enough that portrait photos fill the screen width.
-  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
+  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: COLORS.photoBackground },
   placeholder: { textAlign: "center", paddingVertical: 40 },
   // Description box with the play button beside it, aligned to the top.
   descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 6,
-    padding: 12,
-    minHeight: 100,
-    textAlignVertical: "top",
-    fontSize: FONT_SIZE.input,
-  },
+  input: { ...inputStyle, minHeight: 100, textAlignVertical: "top" },
 });

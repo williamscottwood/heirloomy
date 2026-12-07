@@ -2,7 +2,9 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-au
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
-const COLOR = "#1a5fb4";
+import { COLORS } from "./ui";
+
+const COLOR = COLORS.accent;
 
 // Only one button plays at a time: starting one stops whichever was playing.
 let stopCurrent: (() => void) | null = null;
@@ -126,7 +128,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     // A white ring so the button stands out on top of a photo.
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: COLORS.onAccent,
   },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
     height: 0,
     borderTopColor: "transparent",
     borderBottomColor: "transparent",
-    borderLeftColor: "#fff",
+    borderLeftColor: COLORS.onAccent,
   },
-  stop: { borderRadius: 2, backgroundColor: "#fff" },
+  stop: { borderRadius: 2, backgroundColor: COLORS.onAccent },
 });

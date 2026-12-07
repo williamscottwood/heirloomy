@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { SessionProvider, useSession } from "../ctx";
 import { SplashScreenController } from "../splash";
+import { SCREEN_OPTIONS } from "../ui";
 
 export default function RootLayout() {
   return (
@@ -18,13 +19,13 @@ function RootNavigator() {
   const { session } = useSession();
 
   return (
-    <Stack>
+    <Stack screenOptions={SCREEN_OPTIONS}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!session}>
-        <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
+        <Stack.Screen name="sign-in" options={{ title: "Heirloom Voices" }} />
       </Stack.Protected>
     </Stack>
   );

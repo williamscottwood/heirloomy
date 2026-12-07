@@ -28,7 +28,7 @@ import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { saveEntry, type RecordedClip } from "../../lib/entries";
 import { transcribeRecording } from "../../lib/transcription";
 import { PlayAllButton } from "../../PlayAllButton";
-import { AppButton, AppText, FONT_SIZE } from "../../ui";
+import { AppButton, AppText, COLORS, inputStyle } from "../../ui";
 
 type PhotoSource = "camera" | "library";
 type VoiceStatus = "idle" | "recording" | "transcribing";
@@ -288,15 +288,7 @@ const styles = StyleSheet.create({
   descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   recordRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   // Tall enough that portrait photos fill the screen width.
-  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
+  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: COLORS.photoBackground },
   placeholder: { textAlign: "center", paddingVertical: 40 },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 6,
-    padding: 12,
-    minHeight: 100,
-    textAlignVertical: "top",
-    fontSize: FONT_SIZE.input,
-  },
+  input: { ...inputStyle, minHeight: 100, textAlignVertical: "top" },
 });

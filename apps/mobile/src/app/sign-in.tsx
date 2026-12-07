@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 
 import { DEV_MENU_TOP_SPACE } from "../devSpacing";
 import { supabase } from "../lib/supabase";
-import { AppButton, AppText, FONT_SIZE } from "../ui";
+import { AppButton, AppText, inputStyle } from "../ui";
 
 // No navigation here: when sign-in succeeds the session changes and the
 // guard in _layout.tsx switches to the signed-in screens automatically.
@@ -35,6 +35,9 @@ export default function SignIn() {
 
   return (
     <View style={styles.container}>
+      <AppText serif muted style={styles.tagline}>
+        The stories behind the things we keep, told in the voices of the people who kept them.
+      </AppText>
       <TextInput
         style={styles.input}
         placeholder="Email"
@@ -70,11 +73,6 @@ const styles = StyleSheet.create({
     paddingTop: 24 + DEV_MENU_TOP_SPACE,
     gap: 12,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 6,
-    padding: 12,
-    fontSize: FONT_SIZE.input,
-  },
+  input: inputStyle,
+  tagline: { textAlign: "center", marginBottom: 12 },
 });

@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   FlatList,
@@ -16,7 +16,7 @@ import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { listEntries, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
 import { PlayAllButton } from "../../PlayAllButton";
-import { AppButton, AppText, FONT_SIZE } from "../../ui";
+import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "../../ui";
 
 const COLUMNS = 2;
 const LIST_PADDING = 16;
@@ -75,6 +75,22 @@ export default function Home() {
   }
 
   return (
+    <>
+    {/* A small Sign out link at the top right of the header. */}
+    <Stack.Screen
+      options={{
+        headerRight: () => (
+          <Pressable
+            onPress={() => void signOut()}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+            hitSlop={12}
+          >
+            <AppText style={styles.signOutLink}>Sign out</AppText>
+          </Pressable>
+        ),
+      }}
+    />
     <FlatList
       data={entries}
       keyExtractor={(entry) => entry.id}
@@ -82,7 +98,7 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
       ListHeaderComponent={
         <View style={styles.header}>
-          <AppText>Signed in as {session?.user.email}</AppText>
+          <AppText muted>Signed in as {session?.user.email}</AppText>
           <AppButton title="+ New entry" onPress={() => router.push("/new-entry")} />
 
           <TextInput
@@ -103,7 +119,7 @@ export default function Home() {
             {/* !! because a bare "" here would crash React Native. */}
             {!!(activeSearch || searchText) && (
               <View style={styles.flex}>
-                <AppButton title="Clear" color="#555" onPress={clearSearch} />
+                <AppButton title="Clear" color={COLORS.secondary} onPress={clearSearch} />
               </View>
             )}
           </View>
@@ -134,12 +150,8 @@ export default function Home() {
           onPress={() => router.push({ pathname: "/entry/[id]", params: { id: item.id } })}
         />
       )}
-      ListFooterComponent={
-        <View style={styles.footer}>
-          <AppButton title="Sign out" color="#555" onPress={signOut} />
-        </View>
-      }
     />
+    </>
   );
 }
 
@@ -172,7 +184,9 @@ function EntryTile({
         )}
         <PlayAllButton sources={sources} size={44} style={styles.playOnPhoto} />
       </View>
-      <AppText numberOfLines={2}>{entry.description}</AppText>
+      <AppText serif numberOfLines={2}>
+        {entry.description}
+      </AppText>
       <AppText muted>{new Date(entry.created_at).toLocaleDateString()}</AppText>
     </Pressable>
   );
@@ -183,21 +197,33 @@ const styles = StyleSheet.create({
   header: { gap: 8, marginBottom: 8, marginTop: DEV_MENU_TOP_SPACE },
   empty: { textAlign: "center", paddingVertical: 40 },
   flex: { flex: 1 },
-  searchInput: {
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: "#999",
-    borderRadius: 6,
-    padding: 12,
-    fontSize: FONT_SIZE.input,
-  },
+  searchInput: { ...inputStyle, marginTop: 8 },
   searchButtons: { flexDirection: "row", gap: 8 },
-  // Two photos per row, with the caption under each.
+  signOutLink: {
+    fontSize: FONT_SIZE.small,
+    color: COLORS.accent,
+    textDecorationLine: "underline",
+  },
+  // Two photos per row, each like a small print: white border, a little
+  // deeper at the bottom, soft shadow, caption below.
   columns: { gap: GAP },
-  tile: { gap: 4, marginBottom: 8 },
+  tile: {
+    gap: 4,
+    marginBottom: 8,
+    padding: 6,
+    paddingBottom: 10,
+    backgroundColor: COLORS.print,
+    borderWidth: 1,
+    borderColor: COLORS.line,
+    borderRadius: 3,
+    shadowColor: COLORS.ink,
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
   tilePressed: { opacity: 0.6 },
-  photo: { width: "100%", aspectRatio: 1, borderRadius: 6, backgroundColor: "#eee" },
-  photoMissing: { backgroundColor: "#ddd" },
+  photo: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
+  photoMissing: { backgroundColor: COLORS.line },
   playOnPhoto: { position: "absolute", right: 8, bottom: 8 },
-  footer: { marginTop: 24 },
 });

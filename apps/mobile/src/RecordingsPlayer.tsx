@@ -3,7 +3,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-au
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AppButton, AppText } from "./ui";
+import { AppButton, AppText, COLORS } from "./ui";
 
 function formatDuration(ms: number): string {
   const totalSeconds = Math.round(ms / 1000);
@@ -65,7 +65,7 @@ export function RecordingsPlayer({ recordings }: { recordings: RecordingWithUrl[
             <View style={styles.button}>
               <AppButton
                 title={isPlaying ? `Stop${label}` : `Play${label}`}
-                color={isPlaying ? "#555" : undefined}
+                color={isPlaying ? COLORS.secondary : undefined}
                 onPress={() => (isPlaying ? stop() : void play(recording))}
               />
             </View>
