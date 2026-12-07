@@ -1,5 +1,7 @@
 import type { RecordingWithUrl } from "@app/shared";
 
+import { DeleteRecordingButton } from "./entries/[id]/delete-recording-button";
+
 function formatDuration(ms: number): string {
   const totalSeconds = Math.round(ms / 1000);
   return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
@@ -9,8 +11,15 @@ function formatDuration(ms: number): string {
  * An entry's voice recordings, in order, each with the browser's own audio
  * player (large, keyboard-accessible, works everywhere). Renders nothing for
  * typed entries. preload="none": audio only downloads when Play is pressed.
+ * With `entryId`, each recording also gets a Delete button.
  */
-export function Recordings({ recordings }: { recordings: RecordingWithUrl[] }) {
+export function Recordings({
+  recordings,
+  entryId,
+}: {
+  recordings: RecordingWithUrl[];
+  entryId?: string;
+}) {
   if (recordings.length === 0) {
     return null;
   }
@@ -35,6 +44,13 @@ export function Recordings({ recordings }: { recordings: RecordingWithUrl[] }) {
               <span className="text-sm text-muted">Recording unavailable. Refresh the page to try again.</span>
             )}
             <span className="text-sm text-muted">{formatDuration(recording.duration_ms)}</span>
+            {entryId && (
+              <DeleteRecordingButton
+                entryId={entryId}
+                recordingId={recording.id}
+                label={recordings.length === 1 ? "this recording" : `recording ${index + 1}`}
+              />
+            )}
           </li>
         ))}
       </ol>

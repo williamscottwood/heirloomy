@@ -4,6 +4,7 @@ import {
   addRecordings,
   audioPath,
   deleteEntry,
+  deleteRecording,
   getEntryWithPhoto,
   listEntriesWithPhotos,
   newAudioFilename,
@@ -137,7 +138,12 @@ export function updateDescription(id: string, description: string): Promise<void
   return updateEntryDescription(supabase, id, description);
 }
 
-/** Deletes the entry and its photo. */
+/** Deletes the entry, its photo and its recordings. */
 export function removeEntry(id: string): Promise<void> {
   return deleteEntry(supabase, id);
+}
+
+/** Deletes one voice recording and its audio file. */
+export function removeRecording(recordingId: string): Promise<void> {
+  return deleteRecording(supabase, recordingId);
 }

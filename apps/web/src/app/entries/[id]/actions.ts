@@ -1,6 +1,6 @@
 "use server";
 
-import { deleteEntry, updateEntryDescription } from "@app/shared";
+import { deleteEntry, deleteRecording, updateEntryDescription } from "@app/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -39,4 +39,21 @@ export async function removeEntry(id: string, _prev: EntryFormState): Promise<En
   }
   revalidatePath("/");
   redirect("/");
+}
+
+export async function removeRecording(
+  entryId: string,
+  recordingId: string,
+  _prev: EntryFormState,
+): Promise<EntryFormState> {
+  await getCurrentUser();
+  const supabase = await createClient();
+  try {
+    await deleteRecording(supabase, recordingId);
+  } catch (error) {
+    return { message: error instanceof Error ? error.message : "Deleting failed. Try again." };
+  }
+  revalidatePath(`/entries/${entryId}`);
+  revalidatePath("/");
+  return { message: null };
 }

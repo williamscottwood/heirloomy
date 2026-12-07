@@ -63,7 +63,7 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
       <p className="text-sm text-muted">
         {new Date(entry.created_at).toLocaleString()} · {entry.source}
       </p>
-      <Recordings recordings={entry.recordings} />
+      <Recordings recordings={entry.recordings} entryId={entry.id} />
       <EntryForm
         id={entry.id}
         description={entry.description}

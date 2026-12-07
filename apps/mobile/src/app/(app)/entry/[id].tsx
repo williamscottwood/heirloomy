@@ -1,4 +1,4 @@
-import { MAX_DESCRIPTION_LENGTH } from "@app/shared";
+import { MAX_DESCRIPTION_LENGTH, type RecordingWithUrl } from "@app/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -14,7 +14,13 @@ import {
 } from "react-native";
 
 import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
-import { getEntry, removeEntry, updateDescription, type EntryWithPhoto } from "../../../lib/entries";
+import {
+  getEntry,
+  removeEntry,
+  removeRecording,
+  updateDescription,
+  type EntryWithPhoto,
+} from "../../../lib/entries";
 import { PlayAllButton } from "../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../RecordingsPlayer";
 import { AppButton, AppText, COLORS, inputStyle } from "../../../ui";
@@ -73,6 +79,32 @@ export default function EntryScreen() {
     }
   }
 
+  async function doDeleteRecording(recording: RecordingWithUrl) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await removeRecording(recording.id);
+      setEntry((current) =>
+        current && { ...current, recordings: current.recordings.filter((r) => r.id !== recording.id) },
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirmDeleteRecording(recording: RecordingWithUrl) {
+    Alert.alert(
+      "Delete this recording?",
+      "The recording will be removed. The description stays as it is. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => void doDeleteRecording(recording) },
+      ],
+    );
+  }
+
   function confirmDelete() {
     Alert.alert("Delete this entry?", "The photo, description and any voice recordings will be removed. This can't be undone.", [
       { text: "Cancel", style: "cancel" },
@@ -103,7 +135,11 @@ export default function EntryScreen() {
             <AppText muted>
               {new Date(entry.created_at).toLocaleString()} · {entry.source}
             </AppText>
-            <RecordingsPlayer recordings={entry.recordings} />
+            <RecordingsPlayer
+              recordings={entry.recordings}
+              onDelete={confirmDeleteRecording}
+              disabled={busy}
+            />
             <View style={styles.descriptionRow}>
               <TextInput
                 style={[styles.input, styles.flex]}

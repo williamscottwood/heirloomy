@@ -129,6 +129,29 @@ export async function addRecordings(
 }
 
 /**
+ * Deletes one voice recording, then its audio file. The entry, its
+ * description and its other recordings stay as they are. The file path comes
+ * from the deleted row, not from the caller; RLS limits this to the user's own
+ * recordings. Throws an Error with a message that is safe to show the user.
+ */
+export async function deleteRecording(client: AppSupabaseClient, recordingId: string): Promise<void> {
+  const { data, error } = await client
+    .from("entry_recordings")
+    .delete()
+    .eq("id", recordingId)
+    .select("audio_path");
+  if (error) {
+    throw new Error(`Deleting the recording failed: ${error.message}`);
+  }
+  const deleted: Pick<EntryRecording, "audio_path">[] = data ?? [];
+  if (deleted.length === 0) {
+    return;
+  }
+  // Best effort, like deleteEntry: the recording is already gone from the entry.
+  await client.storage.from(AUDIO_BUCKET).remove(deleted.map((row) => row.audio_path));
+}
+
+/**
  * Deletes an entry, then its photo and recordings. The rows go first (the
  * recording rows are removed with the entry by the database): if removing the
  * files then fails, the cost is unused files in storage rather than an entry
