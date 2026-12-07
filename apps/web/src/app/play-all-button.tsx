@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * A round speaker button that plays an entry's recordings back to back, in
+ * order, using the browser's built-in audio. Shows a stop square while
+ * playing. The icons are inline SVG (no icon library).
+ */
+export function PlayAllButton({ sources, disabled }: { sources: string[]; disabled?: boolean }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [current, setCurrent] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Stop playback if the page is left mid-recording.
+  useEffect(() => () => audioRef.current?.pause(), []);
+
+  function playAt(index: number) {
+    const source = sources[index];
+    if (source === undefined) {
+      setCurrent(null);
+      return;
+    }
+    const audio = audioRef.current ?? new Audio();
+    audioRef.current = audio;
+    audio.onended = () => playAt(index + 1);
+    audio.src = source;
+    setCurrent(index);
+    audio.play().catch(() => {
+      setCurrent(null);
+      setError("Couldn't play the recording. Refresh the page and try again.");
+    });
+  }
+
+  function toggle() {
+    setError(null);
+    if (current !== null) {
+      audioRef.current?.pause();
+      setCurrent(null);
+    } else {
+      playAt(0);
+    }
+  }
+
+  if (sources.length === 0) {
+    return null;
+  }
+
+  const playing = current !== null;
+  return (
+    <div className="flex flex-col items-center gap-1 shrink-0">
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={disabled}
+        aria-label={playing ? "Stop voice recording" : "Play voice recording"}
+        title={playing ? "Stop" : "Play voice recording"}
+        className="btn w-16 h-16 rounded-full p-0"
+      >
+        {playing ? <StopIcon /> : <SpeakerIcon />}
+      </button>
+      <span className="text-sm text-muted">{playing ? "Stop" : "Listen"}</span>
+      {error && (
+        <p role="alert" className="text-sm max-w-32 text-center">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SpeakerIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="w-8 h-8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9 H8 L13 5 V19 L8 15 H4 Z" fill="currentColor" />
+      <path d="M16 9.5 C 17.3 10.8, 17.3 13.2, 16 14.5" />
+      <path d="M18.5 7 C 21 9.5, 21 14.5, 18.5 17" />
+    </svg>
+  );
+}
+
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-7 h-7" aria-hidden="true">
+      <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />
+    </svg>
+  );
+}

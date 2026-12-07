@@ -3,11 +3,22 @@
 import { MAX_DESCRIPTION_LENGTH } from "@app/shared";
 import { useActionState } from "react";
 
+import { PlayAllButton } from "../../play-all-button";
+
 import { removeEntry, saveDescription, type EntryFormState } from "./actions";
 
 const initialState: EntryFormState = { message: null };
 
-export function EntryForm({ id, description }: { id: string; description: string }) {
+export function EntryForm({
+  id,
+  description,
+  recordingUrls,
+}: {
+  id: string;
+  description: string;
+  /** Signed URLs of the entry's recordings, in order; empty for typed entries. */
+  recordingUrls: string[];
+}) {
   const [saveState, saveAction, saving] = useActionState(saveDescription.bind(null, id), initialState);
   const [deleteState, deleteAction, deleting] = useActionState(removeEntry.bind(null, id), initialState);
   const busy = saving || deleting;
@@ -15,14 +26,18 @@ export function EntryForm({ id, description }: { id: string; description: string
   return (
     <div className="flex flex-col gap-4 w-full">
       <form action={saveAction} className="flex flex-col gap-3">
-        <textarea
-          name="description"
-          defaultValue={description}
-          maxLength={MAX_DESCRIPTION_LENGTH}
-          required
-          rows={6}
-          className="input font-serif text-xl leading-relaxed"
-        />
+        <div className="flex items-start gap-3">
+          <textarea
+            name="description"
+            aria-label="Description"
+            defaultValue={description}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            required
+            rows={6}
+            className="input font-serif text-xl leading-relaxed flex-1"
+          />
+          <PlayAllButton sources={recordingUrls} disabled={busy} />
+        </div>
         <button type="submit" disabled={busy} className="btn">
           {saving ? "Saving..." : "Save"}
         </button>

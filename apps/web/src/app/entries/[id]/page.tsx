@@ -55,7 +55,11 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
         {new Date(entry.created_at).toLocaleString()} · {entry.source}
       </p>
       <Recordings recordings={entry.recordings} />
-      <EntryForm id={entry.id} description={entry.description} />
+      <EntryForm
+        id={entry.id}
+        description={entry.description}
+        recordingUrls={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
+      />
     </div>
   );
 }
