@@ -10,6 +10,21 @@ export interface Entry {
   created_at: string;
 }
 
+/** A row in public.entry_recordings: one voice recording saved with an entry */
+export interface EntryRecording {
+  id: string;
+  entry_id: string;
+  user_id: string;
+  audio_path: string;
+  duration_ms: number;
+  /** Playback order within the entry, starting at 0 */
+  position: number;
+  created_at: string;
+}
+
+/** Fields the client supplies when linking an uploaded recording to an entry */
+export type NewRecording = Pick<EntryRecording, "audio_path" | "duration_ms" | "position">;
+
 /** Fields the client supplies when creating an entry (user_id defaults to auth.uid()) */
 export interface NewEntry {
   image_path: string;

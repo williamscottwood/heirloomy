@@ -1,43 +1,89 @@
 import type { AppSupabaseClient } from "./client";
-import { PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "./constants";
-import type { Entry } from "./types";
+import { AUDIO_BUCKET, PHOTO_BUCKET, SIGNED_URL_TTL_SECONDS } from "./constants";
+import type { Entry, EntryRecording, NewRecording } from "./types";
 import { validateDescription } from "./validation";
 
-export type EntryWithPhoto = Entry & { photoUrl: string | null };
+/** A saved voice recording with a short-lived signed URL for playback. */
+export type RecordingWithUrl = Pick<EntryRecording, "id" | "audio_path" | "duration_ms" | "position"> & {
+  audioUrl: string | null;
+};
 
-const ENTRY_COLUMNS = "id, user_id, image_path, description, source, created_at";
+/** An entry with signed URLs for its photo and its recordings (in order). */
+export type EntryWithPhoto = Entry & {
+  photoUrl: string | null;
+  recordings: RecordingWithUrl[];
+};
+
+type RecordingRow = Omit<RecordingWithUrl, "audioUrl">;
+type EntryRow = Entry & { entry_recordings: RecordingRow[] | null };
+
+// The entry's columns plus its recordings, fetched in the same request
+// (PostgREST follows the entry_recordings.entry_id foreign key).
+const ENTRY_SELECT =
+  "id, user_id, image_path, description, source, created_at, entry_recordings(id, audio_path, duration_ms, position)";
+
+/** Signs many paths in one bucket at once; a failure just means no URLs. */
+async function signPaths(
+  client: AppSupabaseClient,
+  bucket: string,
+  paths: string[],
+): Promise<Map<string, string>> {
+  const urlByPath = new Map<string, string>();
+  if (paths.length === 0) {
+    return urlByPath;
+  }
+  const { data, error } = await client.storage.from(bucket).createSignedUrls(paths, SIGNED_URL_TTL_SECONDS);
+  if (!error) {
+    for (const item of data) {
+      if (item.path && item.signedUrl) {
+        urlByPath.set(item.path, item.signedUrl);
+      }
+    }
+  }
+  return urlByPath;
+}
+
+/** Turns rows into entries with signed photo and audio URLs. */
+async function withMedia(client: AppSupabaseClient, rows: EntryRow[]): Promise<EntryWithPhoto[]> {
+  const recordingPaths = rows.flatMap((row) => (row.entry_recordings ?? []).map((r) => r.audio_path));
+  const [photoUrls, audioUrls] = await Promise.all([
+    signPaths(client, PHOTO_BUCKET, rows.map((row) => row.image_path)),
+    signPaths(client, AUDIO_BUCKET, recordingPaths),
+  ]);
+  return rows.map(({ entry_recordings, ...entry }) => ({
+    ...entry,
+    photoUrl: photoUrls.get(entry.image_path) ?? null,
+    recordings: [...(entry_recordings ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((recording) => ({ ...recording, audioUrl: audioUrls.get(recording.audio_path) ?? null })),
+  }));
+}
 
 /**
- * One of the signed-in user's entries with a signed photo URL, or null if it
- * doesn't exist (or belongs to someone else: RLS hides other users' rows).
- * Throws an Error with a message that is safe to show the user.
+ * One of the signed-in user's entries with signed photo and recording URLs,
+ * or null if it doesn't exist (or belongs to someone else: RLS hides other
+ * users' rows). Throws an Error with a message that is safe to show the user.
  */
 export async function getEntryWithPhoto(
   client: AppSupabaseClient,
   id: string,
 ): Promise<EntryWithPhoto | null> {
-  const { data, error } = await client
-    .from("entries")
-    .select(ENTRY_COLUMNS)
-    .eq("id", id)
-    .maybeSingle();
+  const { data, error } = await client.from("entries").select(ENTRY_SELECT).eq("id", id).maybeSingle();
   if (error) {
     throw new Error(`Loading the entry failed: ${error.message}`);
   }
-  const entry: Entry | null = data;
-  if (!entry) {
+  const row: EntryRow | null = data;
+  if (!row) {
     return null;
   }
-  const { data: signed } = await client.storage
-    .from(PHOTO_BUCKET)
-    .createSignedUrl(entry.image_path, SIGNED_URL_TTL_SECONDS);
-  return { ...entry, photoUrl: signed?.signedUrl ?? null };
+  const [entry] = await withMedia(client, [row]);
+  return entry ?? null;
 }
 
 /**
- * Changes an entry's description. The photo and `source` stay as they are
- * (an edited voice entry is still "voice"). Throws an Error with a message
- * that is safe to show the user.
+ * Changes an entry's description. The photo, recordings and `source` stay as
+ * they are (an edited voice entry is still "voice"). Throws an Error with a
+ * message that is safe to show the user.
  */
 export async function updateEntryDescription(
   client: AppSupabaseClient,
@@ -63,33 +109,66 @@ export async function updateEntryDescription(
 }
 
 /**
- * Deletes an entry and then its photo. The row goes first: if removing the
- * photo then fails, the cost is an unused file in storage rather than an
- * entry pointing at a missing photo. The photo path comes from the deleted
- * row itself, not from the caller. Throws an Error with a message that is
- * safe to show the user.
+ * Links already-uploaded audio files to an entry. Throws an Error with a
+ * message that is safe to show the user.
  */
-export async function deleteEntry(client: AppSupabaseClient, id: string): Promise<void> {
-  const { data, error } = await client
-    .from("entries")
-    .delete()
-    .eq("id", id)
-    .select("image_path");
-  if (error) {
-    throw new Error(`Deleting the entry failed: ${error.message}`);
+export async function addRecordings(
+  client: AppSupabaseClient,
+  entryId: string,
+  recordings: NewRecording[],
+): Promise<void> {
+  if (recordings.length === 0) {
+    return;
   }
-  const deleted: Pick<Entry, "image_path">[] = data ?? [];
-  const paths = deleted.map((row) => row.image_path);
-  if (paths.length > 0) {
-    // Best effort; the entry is already gone, which is what the user sees.
-    await client.storage.from(PHOTO_BUCKET).remove(paths);
+  const { error } = await client
+    .from("entry_recordings")
+    .insert(recordings.map((recording) => ({ ...recording, entry_id: entryId })));
+  if (error) {
+    throw new Error(`Saving the recordings failed: ${error.message}`);
   }
 }
 
 /**
- * The signed-in user's entries, newest first, each with a short-lived signed
- * URL for its photo (the bucket is private). RLS limits rows to the user's own.
- * Works with any Supabase client: mobile's, or the web's cookie-based server one.
+ * Deletes an entry, then its photo and recordings. The rows go first (the
+ * recording rows are removed with the entry by the database): if removing the
+ * files then fails, the cost is unused files in storage rather than an entry
+ * pointing at missing ones. File paths come from the rows themselves, not
+ * from the caller. Throws an Error with a message that is safe to show the user.
+ */
+export async function deleteEntry(client: AppSupabaseClient, id: string): Promise<void> {
+  // Read the recording paths first: once the entry is deleted they're gone.
+  const { data: recordingData, error: recordingError } = await client
+    .from("entry_recordings")
+    .select("audio_path")
+    .eq("entry_id", id);
+  if (recordingError) {
+    throw new Error(`Deleting the entry failed: ${recordingError.message}`);
+  }
+  const recordings: Pick<EntryRecording, "audio_path">[] = recordingData ?? [];
+
+  const { data, error } = await client.from("entries").delete().eq("id", id).select("image_path");
+  if (error) {
+    throw new Error(`Deleting the entry failed: ${error.message}`);
+  }
+  const deleted: Pick<Entry, "image_path">[] = data ?? [];
+  if (deleted.length === 0) {
+    return;
+  }
+
+  // Best effort; the entry is already gone, which is what the user sees.
+  await Promise.all([
+    client.storage.from(PHOTO_BUCKET).remove(deleted.map((row) => row.image_path)),
+    recordings.length > 0
+      ? client.storage.from(AUDIO_BUCKET).remove(recordings.map((row) => row.audio_path))
+      : Promise.resolve(),
+  ]);
+}
+
+/**
+ * The signed-in user's entries, newest first, each with short-lived signed
+ * URLs for its photo and recordings (the buckets are private). RLS limits rows
+ * to the user's own. Works with any Supabase client: mobile's, or the web's
+ * cookie-based server one.
  *
  * With `search`, only entries whose description matches are returned. It uses
  * the full-text index (`description_tsv`) in "websearch" mode: whole words,
@@ -103,7 +182,7 @@ export async function listEntriesWithPhotos(
   client: AppSupabaseClient,
   options: { search?: string } = {},
 ): Promise<EntryWithPhoto[]> {
-  let query = client.from("entries").select(ENTRY_COLUMNS);
+  let query = client.from("entries").select(ENTRY_SELECT);
   const search = options.search?.trim();
   if (search) {
     query = query.textSearch("description_tsv", search, { type: "websearch", config: "english" });
@@ -112,26 +191,6 @@ export async function listEntriesWithPhotos(
   if (error) {
     throw new Error(`Loading entries failed: ${error.message}`);
   }
-  const entries: Entry[] = data ?? [];
-  if (entries.length === 0) {
-    return [];
-  }
-
-  const { data: signed, error: signError } = await client.storage
-    .from(PHOTO_BUCKET)
-    .createSignedUrls(
-      entries.map((entry) => entry.image_path),
-      SIGNED_URL_TTL_SECONDS,
-    );
-  // A signing failure shouldn't hide the entries; they just show no photo.
-  const urlByPath = new Map<string, string>();
-  if (!signError) {
-    for (const item of signed) {
-      if (item.path && item.signedUrl) {
-        urlByPath.set(item.path, item.signedUrl);
-      }
-    }
-  }
-
-  return entries.map((entry) => ({ ...entry, photoUrl: urlByPath.get(entry.image_path) ?? null }));
+  const rows: EntryRow[] = data ?? [];
+  return withMedia(client, rows);
 }
