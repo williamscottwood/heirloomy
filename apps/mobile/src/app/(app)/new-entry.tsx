@@ -17,6 +17,7 @@ import {
 } from "react-native";
 
 import { useSession } from "../../ctx";
+import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { saveTypedEntry } from "../../lib/entries";
 
 type PhotoSource = "camera" | "library";
@@ -120,7 +121,7 @@ export default function NewEntry() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { padding: 16, gap: 12 },
+  container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
   row: { flexDirection: "row", justifyContent: "space-around" },
   preview: { width: "100%", height: 300, backgroundColor: "#eee" },
   placeholder: { textAlign: "center", paddingVertical: 40, color: "#666" },

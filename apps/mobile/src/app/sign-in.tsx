@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Button, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { DEV_MENU_TOP_SPACE } from "../devSpacing";
 import { supabase } from "../lib/supabase";
 
 // No navigation here: when sign-in succeeds the session changes and the
@@ -65,6 +66,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     padding: 24,
+    paddingTop: 24 + DEV_MENU_TOP_SPACE,
     gap: 12,
   },
   input: {

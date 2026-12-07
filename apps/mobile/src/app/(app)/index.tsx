@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { Button, FlatList, Image, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { useSession } from "../../ctx";
+import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { listEntries, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
 
@@ -88,7 +89,7 @@ function EntryRow({ entry }: { entry: EntryWithPhoto }) {
 
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 12 },
-  header: { gap: 8, marginBottom: 8 },
+  header: { gap: 8, marginBottom: 8, marginTop: DEV_MENU_TOP_SPACE },
   empty: { textAlign: "center", color: "#666", paddingVertical: 40 },
   row: { flexDirection: "row", gap: 12 },
   thumb: { width: 72, height: 72, borderRadius: 4 },
