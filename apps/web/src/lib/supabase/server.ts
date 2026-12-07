@@ -1,5 +1,6 @@
 import type { AppSupabaseClient } from "@app/shared";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 import { supabaseEnv } from "./env";
@@ -13,6 +14,10 @@ import { supabaseEnv } from "./env";
  * wiring depends on Next.js. Mobile uses createSupabase from @app/shared.
  */
 export async function createClient(): Promise<AppSupabaseClient> {
+  // supabase-js reads the clock (Date.now) to check token expiry. With Cache
+  // Components that must happen at request time, not during prerendering;
+  // io() suspends here while prerendering so callers stay behind <Suspense>.
+  await io();
   const cookieStore = await cookies();
   const { url, publishableKey } = supabaseEnv();
 
