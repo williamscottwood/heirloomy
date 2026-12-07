@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { AlbumHeader } from "../../album-header";
+import { Recordings } from "../../recordings";
 
 import { EntryForm } from "./entry-form";
 
@@ -53,6 +54,7 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
       <p className="text-sm text-muted">
         {new Date(entry.created_at).toLocaleString()} · {entry.source}
       </p>
+      <Recordings recordings={entry.recordings} />
       <EntryForm id={entry.id} description={entry.description} />
     </div>
   );

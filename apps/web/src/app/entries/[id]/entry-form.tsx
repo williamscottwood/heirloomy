@@ -31,7 +31,7 @@ export function EntryForm({ id, description }: { id: string; description: string
       <form
         action={deleteAction}
         onSubmit={(event) => {
-          if (!window.confirm("Delete this entry? The photo and description will be removed. This can't be undone.")) {
+          if (!window.confirm("Delete this entry? The photo, description and any voice recordings will be removed. This can't be undone.")) {
             event.preventDefault();
           }
         }}

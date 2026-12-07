@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 import { AlbumHeader } from "./album-header";
 import { PhotoFrame, Teacup } from "./heirlooms";
+import { Recordings } from "./recordings";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -119,6 +120,7 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
       )}
       <div className="flex flex-col gap-2 px-1">
         <p className="font-serif text-xl leading-relaxed whitespace-pre-wrap">{entry.description}</p>
+        <Recordings recordings={entry.recordings} />
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm text-muted">{new Date(entry.created_at).toLocaleString()}</p>
           <Link href={`/entries/${entry.id}`} className="link text-sm">
