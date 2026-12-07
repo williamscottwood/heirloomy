@@ -41,7 +41,8 @@ async function toUploadableJpeg(uri: string): Promise<string> {
 }
 
 /** One voice take kept on the New entry screen, waiting to be saved. */
-export type RecordedClip = { audio: ArrayBuffer; durationMs: number };
+/** `uri` is a temporary local copy, for playback before saving. */
+export type RecordedClip = { audio: ArrayBuffer; durationMs: number; uri: string };
 
 /**
  * Uploads the photo, inserts the entry row, then uploads each recording and

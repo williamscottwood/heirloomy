@@ -10,10 +10,12 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  View,
 } from "react-native";
 
 import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
 import { getEntry, removeEntry, updateDescription, type EntryWithPhoto } from "../../../lib/entries";
+import { PlayAllButton } from "../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../RecordingsPlayer";
 import { AppButton, AppText, FONT_SIZE } from "../../../ui";
 
@@ -102,14 +104,20 @@ export default function EntryScreen() {
               {new Date(entry.created_at).toLocaleString()} · {entry.source}
             </AppText>
             <RecordingsPlayer recordings={entry.recordings} />
-            <TextInput
-              style={styles.input}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              maxLength={MAX_DESCRIPTION_LENGTH}
-              editable={!busy}
-            />
+            <View style={styles.descriptionRow}>
+              <TextInput
+                style={[styles.input, styles.flex]}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                maxLength={MAX_DESCRIPTION_LENGTH}
+                editable={!busy}
+              />
+              <PlayAllButton
+                sources={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
+                disabled={busy}
+              />
+            </View>
             <AppButton title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
             <AppButton title="Delete entry" color="#c00" onPress={confirmDelete} disabled={busy} />
           </>
@@ -127,6 +135,8 @@ const styles = StyleSheet.create({
   // Tall enough that portrait photos fill the screen width.
   preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
   placeholder: { textAlign: "center", paddingVertical: 40 },
+  // Description box with the play button beside it, aligned to the top.
+  descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   input: {
     borderWidth: 1,
     borderColor: "#ccc",

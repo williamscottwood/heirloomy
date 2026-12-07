@@ -7,7 +7,7 @@ import {
   useAudioRecorderState,
   type RecordingOptions,
 } from "expo-audio";
-import { File } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -27,6 +27,7 @@ import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { saveEntry, type RecordedClip } from "../../lib/entries";
 import { transcribeRecording } from "../../lib/transcription";
+import { PlayAllButton } from "../../PlayAllButton";
 import { AppButton, AppText, FONT_SIZE } from "../../ui";
 
 type PhotoSource = "camera" | "library";
@@ -41,6 +42,15 @@ const VOICE_RECORDING: RecordingOptions = {
   numberOfChannels: 1,
   bitRate: 64000,
 };
+
+/** Deletes a temporary file, ignoring errors (it may already be gone). */
+function deleteQuietly(uri: string) {
+  try {
+    new File(uri).delete();
+  } catch {
+    // Nothing to do: the OS clears the cache folder eventually anyway.
+  }
+}
 
 function formatDuration(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
@@ -67,6 +77,12 @@ export default function NewEntry() {
   // Every take that produced text, saved with the entry in this order.
   const [clips, setClips] = useState<RecordedClip[]>([]);
   const finishing = useRef(false);
+
+  // Delete the temporary playback copies when leaving this screen (after
+  // saving or cancelling); the saved versions live in Supabase Storage.
+  const clipsRef = useRef<RecordedClip[]>([]);
+  clipsRef.current = clips;
+  useEffect(() => () => clipsRef.current.forEach((clip) => deleteQuietly(clip.uri)), []);
 
   function showPermissionProblem(what: string, canAskAgain: boolean) {
     if (canAskAgain) {
@@ -141,15 +157,20 @@ export default function NewEntry() {
       // Read the audio now: the recorder may reuse the same file for the
       // next take, which would overwrite this one.
       const audio = await new File(uri).arrayBuffer();
+      // A private copy of this take, so it can be played back before saving.
+      const copy = new File(Paths.cache, `take-${Date.now()}.m4a`);
+      copy.create();
+      await copy.write(audio);
       const text = await transcribeRecording(audio);
       if (!text) {
         // A take with no words isn't worth keeping.
         setMessage("No speech was heard. Try again a little closer to the microphone.");
+        deleteQuietly(copy.uri);
       } else {
         // Never saved automatically: the text goes into the box for editing,
         // and the take is kept to be saved with the entry.
         setDescription((previous) => (previous.trim() ? `${previous.trim()} ${text}` : text));
-        setClips((previous) => [...previous, { audio, durationMs }]);
+        setClips((previous) => [...previous, { audio, durationMs, uri: copy.uri }]);
         setUsedVoice(true);
       }
     } catch (error) {
@@ -209,15 +230,18 @@ export default function NewEntry() {
           <AppText muted style={styles.placeholder}>No photo yet</AppText>
         )}
 
-        <TextInput
-          style={styles.input}
-          placeholder="Describe the photo, or tap Record and say it"
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          maxLength={MAX_DESCRIPTION_LENGTH}
-          editable={!busy}
-        />
+        <View style={styles.descriptionRow}>
+          <TextInput
+            style={[styles.input, styles.flex]}
+            placeholder="Describe the photo, or tap Record and say it"
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            editable={!busy}
+          />
+          <PlayAllButton sources={clips.map((clip) => clip.uri)} disabled={busy} />
+        </View>
 
         {voiceStatus === "recording" ? (
           <View style={styles.recordRow}>
@@ -260,6 +284,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
   row: { gap: 12 },
+  // Description box with the play button beside it, aligned to the top.
+  descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   recordRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 },
   // Tall enough that portrait photos fill the screen width.
   preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: "#eee" },
