@@ -78,9 +78,9 @@ export async function saveEntry(params: {
 
 export type { EntryWithPhoto } from "@app/shared";
 
-/** The signed-in user's entries with signed photo URLs (shared with the web app). */
-export function listEntries(): Promise<EntryWithPhoto[]> {
-  return listEntriesWithPhotos(supabase);
+/** The signed-in user's entries with signed photo URLs, optionally filtered by a search (shared with the web app). */
+export function listEntries(search?: string): Promise<EntryWithPhoto[]> {
+  return listEntriesWithPhotos(supabase, { search });
 }
 
 /** One entry with a signed photo URL, or null if it no longer exists. */
