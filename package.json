@@ -3,13 +3,20 @@
   "private": true,
   "version": "0.0.0",
   "packageManager": "pnpm@12.26.0",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "mobile": "pnpm --filter mobile start",
     "web": "pnpm --filter web dev",
     "typecheck": "pnpm -r typecheck",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "db:link": "supabase link",
+    "db:push": "supabase db push"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
   }
 }
