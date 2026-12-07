@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Atkinson_Hyperlegible, Lora } from "next/font/google";
 import "./globals.css";
 
+import { SITE_NAME, TAGLINE } from "./album-header";
+
 // Lora: a warm, classic serif for headings and captions.
 const heading = Lora({
   variable: "--font-heading",
@@ -17,8 +19,8 @@ const body = Atkinson_Hyperlegible({
 });
 
 export const metadata: Metadata = {
-  title: "Family Album",
-  description: "Your photos and the stories behind them.",
+  title: SITE_NAME,
+  description: TAGLINE,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

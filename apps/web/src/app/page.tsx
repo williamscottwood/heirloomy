@@ -7,14 +7,15 @@ import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { signOut } from "./actions";
-import { AlbumHeader } from "./album-header";
+import { AlbumHeader, HeirloomStory, TAGLINE } from "./album-header";
 import { PhotoFrame, Teacup } from "./heirlooms";
 import { PlayAllButton } from "./play-all-button";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="flex flex-col items-center gap-8 px-6 py-10">
-      <AlbumHeader subtitle="Your photos and the stories behind them" />
+      <AlbumHeader subtitle={TAGLINE} />
+      <HeirloomStory />
       {/* Reads the session cookie and the ?q= search, which are request-time
           data, so it streams in behind a boundary. */}
       <Suspense fallback={<p className="text-muted">Loading...</p>}>
