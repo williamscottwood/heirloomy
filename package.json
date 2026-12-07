@@ -14,7 +14,8 @@
     "db:reset": "supabase db reset",
     "db:stop": "supabase stop",
     "db:link": "supabase link",
-    "db:push": "supabase db push"
+    "db:push": "supabase db push --remote",
+    "db:migrations": "supabase migration list --remote"
   },
   "devDependencies": {
     "supabase": "^3.5.0"
