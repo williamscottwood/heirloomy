@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 import { AlbumHeader } from "./album-header";
 import { PhotoFrame, Teacup } from "./heirlooms";
-import { Recordings } from "./recordings";
+import { PlayAllButton } from "./play-all-button";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -40,7 +40,8 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
   }
 
   return (
-    <div className="flex flex-col items-center gap-8 w-full max-w-2xl">
+    // Wide enough for three photos across; the controls stay a readable width.
+    <div className="flex flex-col items-center gap-8 w-full max-w-6xl">
       <div className="flex flex-wrap items-center justify-center gap-4 text-muted">
         <p>Signed in as {user.email}</p>
         <form action={signOut}>
@@ -52,7 +53,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
 
       {/* A GET form: the search goes into the URL (/?q=teacup), so Back and
           bookmarks work. next/form makes it a client-side navigation. */}
-      <Form action="/" className="flex flex-col sm:flex-row gap-3 w-full" role="search">
+      <Form action="/" className="flex flex-col sm:flex-row gap-3 w-full max-w-2xl" role="search">
         <label htmlFor="q" className="sr-only">
           Search descriptions
         </label>
@@ -72,7 +73,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
       </Form>
 
       {search && !error && (
-        <p className="text-muted -mt-4 self-start">
+        <p className="text-muted -mt-4 w-full max-w-2xl">
           {entries.length > 0 &&
             `${entries.length === 1 ? "1 entry matches" : `${entries.length} entries match`} “${search}”. `}
           <Link href="/" className="link">
@@ -97,7 +98,9 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
         </div>
       )}
 
-      <ul className="flex flex-col gap-10 w-full">
+      {/* Three prints per row on a computer screen; two, then one, on
+          narrower screens so the photos never get too small to see. */}
+      <ul className="grid w-full gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry) => (
           <EntryItem key={entry.id} entry={entry} />
         ))}
@@ -107,22 +110,26 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
 }
 
 function EntryItem({ entry }: { entry: EntryWithPhoto }) {
+  const recordingUrls = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
   return (
     // Each entry looks like a print in an album, with its caption below.
-    <li className="print flex flex-col gap-4">
-      {entry.photoUrl ? (
-        // Plain <img>: signed URLs are short-lived and per-user, so Next's
-        // image optimizer would add config without any benefit yet.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[640px]" />
-      ) : (
-        <div className="print-photo h-96" />
-      )}
+    <li className="print flex flex-col gap-3">
+      <div className="relative">
+        {entry.photoUrl ? (
+          // Plain <img>: signed URLs are short-lived and per-user, so Next's
+          // image optimizer would add config without any benefit yet.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={entry.photoUrl} alt={entry.description} className="print-photo aspect-square object-cover" />
+        ) : (
+          <div className="print-photo aspect-square" />
+        )}
+        {/* Plays this photo's recordings right here, without opening it. */}
+        <PlayAllButton sources={recordingUrls} small className="absolute right-2 bottom-2" />
+      </div>
       <div className="flex flex-col gap-2 px-1">
-        <p className="font-serif text-xl leading-relaxed whitespace-pre-wrap">{entry.description}</p>
-        <Recordings recordings={entry.recordings} />
+        <p className="font-serif text-lg leading-snug line-clamp-3">{entry.description}</p>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-sm text-muted">{new Date(entry.created_at).toLocaleString()}</p>
+          <p className="text-sm text-muted">{new Date(entry.created_at).toLocaleDateString()}</p>
           <Link href={`/entries/${entry.id}`} className="link text-sm">
             Edit or delete
           </Link>
