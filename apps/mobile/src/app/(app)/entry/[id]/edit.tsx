@@ -1,4 +1,11 @@
-import { MAX_DESCRIPTION_LENGTH, nextRecordingPosition, type RecordingWithUrl } from "@app/shared";
+import {
+  EMPTY_ENTRY_INFO,
+  MAX_DESCRIPTION_LENGTH,
+  cleanEntryInfo,
+  nextRecordingPosition,
+  type EntryInfo,
+  type RecordingWithUrl,
+} from "@app/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -14,6 +21,7 @@ import {
   View,
 } from "react-native";
 
+import { DetailsFields, TitleField } from "../../../../EntryInfoFields";
 import { ImportanceSlider } from "../../../../ImportanceSlider";
 import { useSession } from "../../../../ctx";
 import {
@@ -37,6 +45,7 @@ export default function EditEntryScreen() {
   const [entry, setEntry] = useState<EntryWithPhoto | null>(null);
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
+  const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -69,6 +78,7 @@ export default function EditEntryScreen() {
         setEntry(loaded);
         setDescription(loaded?.description ?? "");
         setImportance(loaded?.importance ?? null);
+        if (loaded) setInfo(infoOf(loaded));
         if (!loaded) setMessage("That entry no longer exists.");
       })
       .catch((error: unknown) => {
@@ -91,9 +101,10 @@ export default function EditEntryScreen() {
     try {
       // The description first: if the recordings then fail, pressing Save
       // again only retries the recordings, so nothing is saved twice.
-      if (description.trim() !== entry.description || importance !== entry.importance) {
-        await updateEntry(id, { description, importance });
-        setEntry({ ...entry, description: description.trim(), importance });
+      if (detailsChanged(entry)) {
+        const cleaned = cleanEntryInfo(info);
+        await updateEntry(id, { description, importance, ...cleaned });
+        setEntry({ ...entry, description: description.trim(), importance, ...cleaned });
       }
       // New takes play after the ones already saved.
       const firstPosition = nextRecordingPosition(entry.recordings);
@@ -105,6 +116,15 @@ export default function EditEntryScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** True if the description, importance, title or details differ from what's saved. */
+  function detailsChanged(saved: EntryWithPhoto): boolean {
+    return (
+      description.trim() !== saved.description ||
+      importance !== saved.importance ||
+      JSON.stringify(cleanEntryInfo(info)) !== JSON.stringify(infoOf(saved))
+    );
   }
 
   async function doDelete() {
@@ -158,9 +178,7 @@ export default function EditEntryScreen() {
   }
 
   const working = busy || voice.status !== "idle";
-  const changed =
-    (!!entry && (description.trim() !== entry.description || importance !== entry.importance)) ||
-    voice.clips.length > 0;
+  const changed = (!!entry && detailsChanged(entry)) || voice.clips.length > 0;
   const canSave = changed && description.trim().length > 0 && !working;
 
   return (
@@ -185,6 +203,7 @@ export default function EditEntryScreen() {
               onDelete={confirmDeleteRecording}
               disabled={working}
             />
+            <TitleField info={info} onChange={setInfo} disabled={working} />
             <View style={styles.descriptionRow}>
               <TextInput
                 style={[styles.input, styles.flex]}
@@ -203,6 +222,8 @@ export default function EditEntryScreen() {
               />
             </View>
             <VoiceControls voice={voice} disabled={busy} firstLabel="Add a recording" />
+            {/* key: starts open when the loaded entry already has details. */}
+            <DetailsFields key={entry.id} info={info} onChange={setInfo} disabled={working} />
             <AppButton title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
             <AppButton title="Delete entry" color={COLORS.danger} onPress={confirmDelete} disabled={working} />
           </>
@@ -212,6 +233,11 @@ export default function EditEntryScreen() {
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+/** The saved title and details, in the same shape the fields use. */
+function infoOf(entry: EntryWithPhoto): EntryInfo {
+  return cleanEntryInfo(entry);
 }
 
 const styles = StyleSheet.create({

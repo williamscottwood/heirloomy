@@ -8,6 +8,7 @@ import {
   listEntriesWithPhotos,
   updateEntryDetails,
   validateDescription,
+  type EntryInfo,
   type EntrySort,
   type EntrySource,
   type EntryWithPhoto,
@@ -57,6 +58,7 @@ export async function saveEntry(params: {
   description: string;
   source: EntrySource;
   importance: number | null;
+  info: EntryInfo;
   clips: RecordedClip[];
 }): Promise<void> {
   // Check the text before the slow photo conversion.
@@ -72,6 +74,7 @@ export async function saveEntry(params: {
     description: params.description,
     source: params.source,
     importance: params.importance,
+    info: params.info,
     takes: toTakes(params.clips),
   });
 }
@@ -114,8 +117,11 @@ export function getEntry(id: string): Promise<EntryWithPhoto | null> {
   return getEntryWithPhoto(supabase, id);
 }
 
-/** Saves an edited description and importance (null = not rated). */
-export function updateEntry(id: string, details: { description: string; importance: number | null }): Promise<void> {
+/** Saves an edited description, importance (null = not rated), title and details. */
+export function updateEntry(
+  id: string,
+  details: { description: string; importance: number | null } & EntryInfo,
+): Promise<void> {
   return updateEntryDetails(supabase, id, details);
 }
 

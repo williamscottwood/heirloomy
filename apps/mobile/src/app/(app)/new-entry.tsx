@@ -1,4 +1,4 @@
-import { MAX_DESCRIPTION_LENGTH } from "@app/shared";
+import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, type EntryInfo } from "@app/shared";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import {
 } from "react-native";
 
 import { useSession } from "../../ctx";
+import { DetailsFields, TitleField } from "../../EntryInfoFields";
 import { ImportanceSlider } from "../../ImportanceSlider";
 import { saveEntry } from "../../lib/entries";
 import { PlayAllButton } from "../../PlayAllButton";
@@ -30,6 +31,7 @@ export default function NewEntry() {
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
+  const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [needsSettings, setNeedsSettings] = useState(false);
@@ -93,6 +95,7 @@ export default function NewEntry() {
         // "voice" even if the user then edited the text.
         source: voice.clips.length > 0 ? "voice" : "typed",
         importance,
+        info,
         clips: voice.clips,
       });
       router.back();
@@ -130,6 +133,8 @@ export default function NewEntry() {
 
         <ImportanceSlider value={importance} onChange={setImportance} disabled={busy} />
 
+        <TitleField info={info} onChange={setInfo} disabled={busy} />
+
         <View style={styles.descriptionRow}>
           <TextInput
             style={[styles.input, styles.flex]}
@@ -144,6 +149,8 @@ export default function NewEntry() {
         </View>
 
         <VoiceControls voice={voice} disabled={saving} firstLabel="Record description" />
+
+        <DetailsFields info={info} onChange={setInfo} disabled={busy} />
 
         <AppButton title={saving ? "Saving..." : "Save"} onPress={save} disabled={!canSave} />
         {saving && <ActivityIndicator />}

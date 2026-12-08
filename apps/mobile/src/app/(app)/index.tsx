@@ -218,6 +218,11 @@ function EntryTile({
         <ImportanceNumber importance={entry.importance} style={styles.numberOnPhoto} />
         <PlayAllButton sources={sources} size={44} style={styles.playOnPhoto} />
       </View>
+      {!!entry.title && (
+        <AppText serif style={styles.tileTitle}>
+          {entry.title}
+        </AppText>
+      )}
       <SeeMoreText text={entry.description} />
       <AppText muted>{new Date(entry.created_at).toLocaleDateString()}</AppText>
     </Pressable>
@@ -257,6 +262,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tilePressed: { opacity: 0.6 },
+  tileTitle: { fontWeight: "700" },
   photo: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
   photoMissing: { backgroundColor: COLORS.line },
   playOnPhoto: { position: "absolute", right: 8, bottom: 8 },

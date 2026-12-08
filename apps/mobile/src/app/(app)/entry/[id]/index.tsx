@@ -2,6 +2,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { EntryDetailsList } from "../../../../EntryDetailsList";
 import { ImportanceNumber } from "../../../../ImportanceNumber";
 import { getEntry, type EntryWithPhoto } from "../../../../lib/entries";
 import { PlayAllButton } from "../../../../PlayAllButton";
@@ -69,6 +70,11 @@ export default function EntryScreen() {
         <ScrollView contentContainerStyle={styles.container}>
           {entry && (
             <>
+              {!!entry.title && (
+                <AppText serif style={styles.title} accessibilityRole="header">
+                  {entry.title}
+                </AppText>
+              )}
               <View>
                 {entry.photoUrl ? (
                   <Image source={{ uri: entry.photoUrl }} style={styles.photo} resizeMode="contain" />
@@ -86,6 +92,8 @@ export default function EntryScreen() {
                 </AppText>
                 <PlayAllButton sources={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))} />
               </View>
+
+              <EntryDetailsList info={entry} />
 
               <AppText muted>Added {new Date(entry.created_at).toLocaleDateString()}</AppText>
 
@@ -127,6 +135,7 @@ const styles = StyleSheet.create({
   numberOnPhoto: { position: "absolute", left: 8, top: 8 },
   descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   description: { fontSize: 22, lineHeight: 32 },
+  title: { fontSize: 26, lineHeight: 34, fontWeight: "600" },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   headerLink: { fontSize: FONT_SIZE.body, fontWeight: "600", color: COLORS.accent },
 });
