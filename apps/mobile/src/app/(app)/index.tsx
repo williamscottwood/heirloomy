@@ -20,7 +20,6 @@ import {
 
 import { ChoiceRow } from "../../ChoiceRow";
 import { useSession } from "../../ctx";
-import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { ImportanceNumber } from "../../ImportanceNumber";
 import { countAllEntries, listEntries, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
@@ -229,7 +228,7 @@ function EntryTile({
 
 const styles = StyleSheet.create({
   list: { padding: LIST_PADDING, gap: 10 },
-  header: { gap: 6, marginBottom: 6, marginTop: DEV_MENU_TOP_SPACE },
+  header: { gap: 6, marginBottom: 6 },
   empty: { textAlign: "center", paddingVertical: 40 },
   count: { fontSize: 24, fontWeight: "600" },
   countNumber: { fontSize: 36, fontWeight: "700", color: COLORS.accent },

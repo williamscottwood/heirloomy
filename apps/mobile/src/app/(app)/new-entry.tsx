@@ -15,7 +15,6 @@ import {
 } from "react-native";
 
 import { useSession } from "../../ctx";
-import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { ImportanceSlider } from "../../ImportanceSlider";
 import { saveEntry } from "../../lib/entries";
 import { PlayAllButton } from "../../PlayAllButton";
@@ -157,7 +156,7 @@ export default function NewEntry() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { padding: 12, paddingTop: 12 + DEV_MENU_TOP_SPACE, gap: 8 },
+  container: { padding: 12, paddingTop: 12, gap: 8 },
   row: { flexDirection: "row", gap: 8 },
   // Description box with the play button beside it, aligned to the top.
   descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },

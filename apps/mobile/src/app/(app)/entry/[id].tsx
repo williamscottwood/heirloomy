@@ -14,7 +14,6 @@ import {
   View,
 } from "react-native";
 
-import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
 import { ImportanceSlider } from "../../../ImportanceSlider";
 import { useSession } from "../../../ctx";
 import {
@@ -214,8 +213,8 @@ export default function EntryScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  loading: { marginTop: 16 + DEV_MENU_TOP_SPACE },
-  container: { padding: 12, paddingTop: 12 + DEV_MENU_TOP_SPACE, gap: 8 },
+  loading: { marginTop: 16 },
+  container: { padding: 12, paddingTop: 12, gap: 8 },
   // Square: tall enough to see the photo, short enough to leave room below.
   preview: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
   placeholder: { textAlign: "center", paddingVertical: 40 },

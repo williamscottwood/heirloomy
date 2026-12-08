@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 
-import { DEV_MENU_TOP_SPACE } from "../devSpacing";
 import { supabase } from "../lib/supabase";
 import { AppButton, AppText, inputStyle } from "../ui";
 
@@ -70,7 +69,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     padding: 24,
-    paddingTop: 24 + DEV_MENU_TOP_SPACE,
+    paddingTop: 24,
     gap: 12,
   },
   input: inputStyle,
