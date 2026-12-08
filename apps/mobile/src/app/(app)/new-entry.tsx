@@ -1,6 +1,6 @@
-import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, type EntryInfo, type Wish } from "@app/shared";
+import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, parseChallengeSlot, type EntryInfo, type Wish } from "@app/shared";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -18,7 +18,7 @@ import { useSession } from "../../ctx";
 import { DetailsFields, TitleField } from "../../EntryInfoFields";
 import { ExtraPhotosEditor, type PendingPhoto } from "../../ExtraPhotosEditor";
 import { ImportanceSlider } from "../../ImportanceSlider";
-import { saveEntry } from "../../lib/entries";
+import { chooseForChallenge, saveEntry } from "../../lib/entries";
 import { PlayAllButton } from "../../PlayAllButton";
 import { AppButton, AppText, COLORS, inputStyle } from "../../ui";
 import { appendTranscript, useVoiceTakes } from "../../useVoiceTakes";
@@ -30,6 +30,8 @@ type PhotoSource = "camera" | "library";
 export default function NewEntry() {
   const router = useRouter();
   const { session } = useSession();
+  // pick=2 (from Three for Free): after Save it goes in that slot.
+  const pickSlot = parseChallengeSlot(useLocalSearchParams<{ pick?: string }>().pick);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
@@ -91,7 +93,7 @@ export default function NewEntry() {
     setSaving(true);
     setMessage(null);
     try {
-      await saveEntry({
+      const entryId = await saveEntry({
         userId: session.user.id,
         photoUri,
         description,
@@ -104,6 +106,11 @@ export default function NewEntry() {
         extraPhotos,
         wish,
       });
+      if (pickSlot) {
+        // The heirloom is saved either way; if picking fails, the slot just
+        // stays empty on the challenge screen (choose it from the list).
+        await chooseForChallenge({ userId: session.user.id, slot: pickSlot, entryId }).catch(() => undefined);
+      }
       router.back();
     } catch (error) {
       // Keep the photo and description so the user can retry.
@@ -122,6 +129,7 @@ export default function NewEntry() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        {pickSlot && <AppText muted>After Save, this becomes treasure {pickSlot} of your Three for Free.</AppText>}
         <View style={styles.row}>
           <View style={styles.flex}>
             <AppButton title="Take photo" onPress={() => pickPhoto("camera")} disabled={busy} />

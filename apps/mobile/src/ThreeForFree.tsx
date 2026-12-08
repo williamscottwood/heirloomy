@@ -5,12 +5,22 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppButton, AppText, COLORS, FONT_SIZE } from "./ui";
 
 /**
- * PROTOTYPE ad for the "Three for Free" challenge: a small card whose
- * Details link opens a dialog explaining it. Nothing is saved; the real
- * feature comes with keepsake wishes. The X hides it until the app is
- * opened again (deliberately not remembered).
+ * The "Three for Free" challenge card on the home screen: how far along it
+ * is and a button to the challenge screen; Details opens a dialog explaining
+ * it. The X hides it until the app is opened again (deliberately not
+ * remembered).
  */
-export function ThreeForFree() {
+export function ThreeForFree({
+  picked,
+  done,
+  onOpen,
+}: {
+  /** How many slots are filled (0 to 3). */
+  picked: number;
+  /** How many picks are told and wished for (0 to 3). */
+  done: number;
+  onOpen: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [closed, setClosed] = useState(false);
   if (closed) {
@@ -34,7 +44,19 @@ export function ThreeForFree() {
       <AppText serif style={styles.title}>
         {THREE_FOR_FREE.title}
       </AppText>
-      <AppText>{THREE_FOR_FREE.teaser}</AppText>
+      {done >= 3 ? (
+        <AppText>{THREE_FOR_FREE.finished}</AppText>
+      ) : picked === 0 ? (
+        <AppText>{THREE_FOR_FREE.teaser}</AppText>
+      ) : (
+        <ProgressMarks done={done} />
+      )}
+      <View style={styles.actions}>
+        <AppButton
+          title={done >= 3 ? THREE_FOR_FREE.view : picked === 0 ? THREE_FOR_FREE.start : THREE_FOR_FREE.continue}
+          onPress={onOpen}
+        />
+      </View>
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" hitSlop={10}>
         <AppText style={styles.link}>{THREE_FOR_FREE.detailsButton}</AppText>
       </Pressable>
@@ -53,7 +75,6 @@ export function ThreeForFree() {
                   <AppText style={styles.flex}>{step}</AppText>
                 </View>
               ))}
-              <AppText muted>{THREE_FOR_FREE.note}</AppText>
               <AppButton title={THREE_FOR_FREE.close} onPress={() => setOpen(false)} />
             </ScrollView>
           </View>
@@ -63,7 +84,24 @@ export function ThreeForFree() {
   );
 }
 
+/** "2 of 3 done" with three small marks, filled for each one done. */
+export function ProgressMarks({ done }: { done: number }) {
+  return (
+    <View style={styles.progress} accessible accessibilityLabel={`${done} of 3 done`}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[styles.mark, i < done && styles.markDone]} />
+      ))}
+      <AppText style={styles.progressText}>{done} of 3 done</AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  actions: { marginTop: 6 },
+  progress: { flexDirection: "row", alignItems: "center", gap: 4 },
+  mark: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: COLORS.accent },
+  markDone: { backgroundColor: COLORS.accent },
+  progressText: { fontWeight: "700", marginLeft: 6 },
   card: {
     gap: 2,
     padding: 12,

@@ -6,7 +6,10 @@ import {
   deleteEntry,
   deleteExtraPhoto,
   deleteRecording,
+  getChallenge,
   getEntryWithPhoto,
+  pickForChallenge,
+  removeChallengePick,
   listEntriesWithPhotos,
   listSpeakers,
   saveWish,
@@ -14,6 +17,8 @@ import {
   updateEntryDetails,
   updatePhotoCaptions,
   validateDescription,
+  type ChallengeProgress,
+  type ChallengeSlot,
   type EntryInfo,
   type EntrySort,
   type EntrySource,
@@ -87,7 +92,7 @@ export async function saveEntry(params: {
   clips: RecordedClip[];
   extraPhotos: PickedPhoto[];
   wish: Wish | null;
-}): Promise<void> {
+}): Promise<string> {
   // Check the text before the slow photo conversion.
   const invalid = validateDescription(params.description);
   if (invalid) {
@@ -96,7 +101,7 @@ export async function saveEntry(params: {
   const jpegUri = await toUploadableJpeg(params.photoUri);
   const photo = await new File(jpegUri).arrayBuffer();
   const extraPhotos = await toExtraPhotos(params.extraPhotos);
-  await createEntry(supabase, {
+  return createEntry(supabase, {
     userId: params.userId,
     photo,
     description: params.description,
@@ -135,6 +140,21 @@ export function listEntries(
   options: { search?: string; sort?: EntrySort; filter?: ImportanceFilter } = {},
 ): Promise<EntryWithPhoto[]> {
   return listEntriesWithPhotos(supabase, options);
+}
+
+/** The Three for Free picks and progress; with `photos`, signed photo URLs too. */
+export function loadChallenge(options: { photos?: boolean } = {}): Promise<ChallengeProgress> {
+  return getChallenge(supabase, options);
+}
+
+/** Puts an heirloom in a Three for Free slot (moving it if it was in another). */
+export function chooseForChallenge(params: { userId: string; slot: ChallengeSlot; entryId: string }): Promise<void> {
+  return pickForChallenge(supabase, params);
+}
+
+/** Empties a Three for Free slot; the heirloom stays in the album. */
+export function emptyChallengeSlot(slot: ChallengeSlot): Promise<void> {
+  return removeChallengePick(supabase, slot);
 }
 
 /** How many entries the user has saved in total, whatever is showing. */

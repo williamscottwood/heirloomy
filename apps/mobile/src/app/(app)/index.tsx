@@ -21,7 +21,7 @@ import {
 import { ChoiceRow } from "../../ChoiceRow";
 import { useSession } from "../../ctx";
 import { ImportanceNumber } from "../../ImportanceNumber";
-import { countAllEntries, listEntries, type EntryWithPhoto } from "../../lib/entries";
+import { countAllEntries, listEntries, loadChallenge, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
 import { PlayAllButton } from "../../PlayAllButton";
 import { SeeMoreText } from "../../SeeMoreText";
@@ -50,6 +50,7 @@ export default function Home() {
   const [filter, setFilter] = useState<ImportanceFilter>("all");
   // Everything saved, whatever the search or filter; null until known.
   const [total, setTotal] = useState<number | null>(null);
+  const [challenge, setChallenge] = useState({ picked: 0, done: 0 });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,8 +58,12 @@ export default function Home() {
     try {
       // The total is a nice-to-have: if counting fails, the line is left out.
       const totalPromise = countAllEntries().catch(() => null);
+      // The challenge card shows "not started" if its progress fails to load.
+      const challengePromise = loadChallenge().catch(() => null);
       setEntries(await listEntries({ search: activeSearch, sort, filter }));
       setTotal(await totalPromise);
+      const progress = await challengePromise;
+      setChallenge({ picked: progress?.picks.length ?? 0, done: progress?.doneCount ?? 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't load entries.");
     } finally {
@@ -125,7 +130,11 @@ export default function Home() {
             </AppText>
           )}
           <AppText muted>Signed in as {session?.user.email}</AppText>
-          <ThreeForFree />
+          <ThreeForFree
+            picked={challenge.picked}
+            done={challenge.done}
+            onOpen={() => router.push("/three-for-free")}
+          />
           <AppButton title="+ New entry" onPress={() => router.push("/new-entry")} />
 
           {/* Search box and one button on a single line. The button is Clear

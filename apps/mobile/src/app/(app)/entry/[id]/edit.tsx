@@ -53,7 +53,9 @@ import { WishFields } from "../../../../WishFields";
 /** Editing an entry. Viewing it is the screen next door (index.tsx). */
 export default function EditEntryScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // wish=open (from Three for Free) opens the wish fields straight away.
+  // Save and Back return to whichever screen opened this one.
+  const { id, wish: wishParam } = useLocalSearchParams<{ id: string; wish?: string }>();
   const [entry, setEntry] = useState<EntryWithPhoto | null>(null);
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
@@ -308,7 +310,13 @@ export default function EditEntryScreen() {
             {/* key: starts open when the loaded entry already has details. */}
             <DetailsFields key={entry.id} info={info} onChange={setInfo} disabled={working} />
             {/* key: starts open when the loaded entry already has a wish. */}
-            <WishFields key={`wish-${entry.id}`} wish={wish} onChange={setWish} disabled={working} />
+            <WishFields
+              key={`wish-${entry.id}`}
+              wish={wish}
+              onChange={setWish}
+              disabled={working}
+              startOpen={wishParam === "open"}
+            />
             <ExtraPhotosEditor
               saved={entry.extraPhotos}
               captions={captions}

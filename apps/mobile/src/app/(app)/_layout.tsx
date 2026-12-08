@@ -10,6 +10,8 @@ export default function AppLayout() {
       <Stack.Screen name="new-entry" options={{ title: "New entry" }} />
       <Stack.Screen name="entry/[id]/index" options={{ title: "Heirloom" }} />
       <Stack.Screen name="entry/[id]/edit" options={{ title: "Edit entry" }} />
+      <Stack.Screen name="three-for-free/index" options={{ title: "Three for Free" }} />
+      <Stack.Screen name="three-for-free/choose" options={{ title: "Choose a treasure" }} />
     </Stack>
   );
 }

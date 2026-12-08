@@ -13,12 +13,15 @@ export function WishFields({
   wish,
   onChange,
   disabled,
+  startOpen = false,
 }: {
   wish: Wish | null;
   onChange: (wish: Wish | null) => void;
   disabled?: boolean;
+  /** Open even without a wish (e.g. "Add a wish" from Three for Free). */
+  startOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(() => wish !== null);
+  const [open, setOpen] = useState(() => startOpen || wish !== null);
 
   if (!open) {
     return (
