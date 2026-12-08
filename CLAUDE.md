@@ -58,13 +58,28 @@ their own voices. The site name and tagline live in
 of its own so sharing can hide wishes)
 - `entry_id` (primary key, deleted with the entry), `user_id`, `action`
   (`pass_on`, `keep_in_family`, `donate`, `other`), `recipient` (optional,
-  up to 120), `note` (optional, up to 500), `updated_at`. Search matches the
-  recipient. Shared code in `wishes.ts`.
+  up to 120), `note` (optional, up to 500), `family_can_see` (default
+  false: family members of a shared album see the wish only when on),
+  `updated_at`. Search matches the recipient. Shared code in `wishes.ts`.
 
 `challenge_picks` (Three for Free; owner-only RLS)
 - `user_id`, `slot` (1 to 3; primary key with user_id), `entry_id` (unique,
   deleted with the entry), `created_at`. Progress isn't stored: it comes
   from the entry's recordings and wish.
+
+`album_invites` (family sharing; owner-only RLS)
+- `id`, `owner_id`, `token` (64 hex, random), `owner_name` (how the family
+  knows them, up to 80), `invitee_name` (optional, for the owner's list),
+  `expires_at` (14 days), `accepted_by`, `accepted_at`, `created_at`.
+
+`album_members` (who can view whose album; both sides can read or delete,
+rows only added by the `accept_album_invite(token)` database function)
+- `owner_id`, `member_id` (primary key together), `owner_name`,
+  `member_name`, `member_email`, `created_at`. `can_view_album(owner)`
+  powers the family read policies on entries, recordings, extra photos,
+  wishes (when `family_can_see`) and the photo/audio files.
+  `get_album_invite(token)` tells the join page the owner's name and status.
+  Shared code in `sharing.ts`.
 
 Also on `entries`: `importance` smallint, 1 (not important) to 10 (a family
 treasure), null until rated.
@@ -75,7 +90,10 @@ treasure), null until rated.
 - Shared types and the Supabase client live in `packages/shared`. Do not
   duplicate them in the apps.
 - All data access goes through Supabase with Row Level Security enabled. Users
-  can only read and write their own rows and their own storage files.
+  can only write their own rows and their own storage files, and read their
+  own plus albums shared with them (family members, view-only). Because of
+  that, own-album queries must filter by owner (`ownerId` in shared
+  `listEntriesWithPhotos` / `countEntries`; `listSpeakers` filters itself).
 - Never trust the client. Anything that costs money or is paid-only (like
   transcription) runs in an Edge Function that checks the user's session first.
 - API keys and secrets live only in Edge Function secrets or server-side env
@@ -255,18 +273,22 @@ its own short plan, app and website together unless noted.
    before paint; app AsyncStorage), web base 125/144/163%, app text x1,
    x1.15, x1.3 via `AppText`/`AppButton` and a new `AppTextInput`; shared
    `text-size.ts`; a "Text size" link by Sign out (web) and on the app home.
-9. Family sharing, view-only: invite relatives by email to view the album,
-   photos and recordings (they sign up free). New tables and RLS so members
-   can read the owner's entries; signed URLs stay short-lived. Real invite
-   emails need an email provider (Supabase's built-in email is a few per
-   hour; Resend suggested). Decide then: who may see wishes (only the owner,
-   the named person, or the whole family), and whether relatives may add
-   their own recordings later.
+9. Done: family sharing, view-only. The owner makes an invite link ("Share
+   with family": web `/family` with Copy / Email it, app `family.tsx` with
+   the phone's Share sheet) and sends it themselves; no email provider yet
+   (switch to Resend later). Relatives open `/join/<token>` on the website
+   (sign in or sign up, `/login?next=` returns there), tap Open, and see
+   the album read-only (web `/albums/<ownerId>`, app `album/[ownerId].tsx`;
+   view pages without Edit; Edit redirects back). Owner sees and removes
+   members, cancels invites; members can leave. Wishes: per-wish "Let
+   family see this wish" switch, off by default.
+9b. Relatives add their own recordings to a shared album's heirlooms
+   (decided 2026-12-08: plan next, after view-only sharing).
 10. Notify the people named: optional "Let them know" on a wish emails that
    person an invitation to see the item (uses step 9's email setup).
 
-Account deletion (when built) must also remove shares, wishes, challenge
-picks, extra photos and recordings.
+Account deletion (when built) must also remove invites and memberships
+(both directions), wishes, challenge picks, extra photos and recordings.
 
 ## Later: Phase 4 (billing)
 
@@ -293,7 +315,8 @@ non-commercial use only.
 
 Sign in with Apple/Google, account deletion (when built, it must remove photos
 AND voice recordings; recordings are personal data), push notifications, store
-submission, a privacy policy (must mention voice recordings and sharing). These come
+submission, a privacy policy (must mention voice recordings and sharing,
+and that owners see the email address a relative joined with). These come
 after Phase 4 (billing), and before store submission: Apple requires in-app
 account deletion for apps with sign-up.
 
