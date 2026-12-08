@@ -62,6 +62,7 @@ export async function saveEntryEdits(
   id: string,
   edits: { description: unknown; importance: unknown; info: unknown; wish: unknown },
   newRecordings: unknown,
+  returnTo?: unknown,
 ): Promise<EntryFormState> {
   const user = await getCurrentUser();
   const recordings = parseRecordings(newRecordings, `${user.id}/${id}/`);
@@ -89,8 +90,10 @@ export async function saveEntryEdits(
   revalidatePath("/");
   revalidatePath(`/entries/${id}`);
   revalidatePath(`/entries/${id}/edit`);
-  // Back to the item's view page, which now shows the changes.
-  redirect(`/entries/${id}`);
+  revalidatePath("/three-for-free");
+  // Back to the item's view page, which now shows the changes, or to the
+  // challenge page when editing started there.
+  redirect(returnTo === "challenge" ? "/three-for-free" : `/entries/${id}`);
 }
 
 export async function removeEntry(id: string, _prev: EntryFormState): Promise<EntryFormState> {

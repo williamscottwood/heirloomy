@@ -1,17 +1,28 @@
 "use client";
 
 import { THREE_FOR_FREE } from "@app/shared";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { CameoBrooch } from "./heirlooms";
 
 /**
- * PROTOTYPE ad for the "Three for Free" challenge: a small card whose
- * Details button opens a dialog explaining it. Nothing is saved; the real
- * feature comes with keepsake wishes. The X hides it until the page is
- * loaded again (deliberately not remembered).
+ * The "Three for Free" challenge card on the home page: how far along it is
+ * and a button to the challenge page (/three-for-free); Details… opens a
+ * dialog explaining it. The X hides it until the page is loaded again
+ * (deliberately not remembered).
  */
-export function ThreeForFree({ className = "" }: { className?: string }) {
+export function ThreeForFree({
+  className = "",
+  picked,
+  done,
+}: {
+  className?: string;
+  /** How many slots are filled (0 to 3). */
+  picked: number;
+  /** How many picks are told and wished for (0 to 3). */
+  done: number;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [closed, setClosed] = useState(false);
   if (closed) {
@@ -39,10 +50,21 @@ export function ThreeForFree({ className = "" }: { className?: string }) {
         <h2 id="three-for-free-title" className="font-serif text-xl font-semibold leading-tight">
           {THREE_FOR_FREE.title}
         </h2>
-        <p className="leading-snug">{THREE_FOR_FREE.teaser}</p>
-        <button type="button" className="link" onClick={() => dialogRef.current?.showModal()}>
-          {THREE_FOR_FREE.detailsButton}
-        </button>
+        {done >= 3 ? (
+          <p className="leading-snug">{THREE_FOR_FREE.finished}</p>
+        ) : picked === 0 ? (
+          <p className="leading-snug">{THREE_FOR_FREE.teaser}</p>
+        ) : (
+          <ProgressMarks done={done} />
+        )}
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link href="/three-for-free" className="btn">
+            {done >= 3 ? THREE_FOR_FREE.view : picked === 0 ? THREE_FOR_FREE.start : THREE_FOR_FREE.continue}
+          </Link>
+          <button type="button" className="link" onClick={() => dialogRef.current?.showModal()}>
+            {THREE_FOR_FREE.detailsButton}
+          </button>
+        </div>
       </div>
 
       {/* Native modal dialog: Escape and the Close button close it, and focus
@@ -69,7 +91,6 @@ export function ThreeForFree({ className = "" }: { className?: string }) {
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <p className="text-sm text-muted">{THREE_FOR_FREE.note}</p>
           <form method="dialog" className="flex justify-end">
             <button type="submit" className="btn" autoFocus>
               {THREE_FOR_FREE.close}
@@ -78,5 +99,22 @@ export function ThreeForFree({ className = "" }: { className?: string }) {
         </div>
       </dialog>
     </aside>
+  );
+}
+
+/** "2 of 3 done" with three small marks, filled for each one done. */
+export function ProgressMarks({ done }: { done: number }) {
+  return (
+    <p className="flex items-center gap-2 font-semibold">
+      <span className="flex gap-1" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={`h-4 w-4 rounded-full border-2 border-accent ${i < done ? "bg-accent" : "bg-transparent"}`}
+          />
+        ))}
+      </span>
+      {done} of 3 done
+    </p>
   );
 }

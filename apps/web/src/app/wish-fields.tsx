@@ -6,18 +6,21 @@ import { useState } from "react";
 /**
  * "+ Add a wish" on the New and Edit pages: what should happen to it (four
  * large choices), who should have it, and an optional note. Saved with the
- * page's Save button. Already open when the entry has a wish.
+ * page's Save button. Already open when the entry has a wish (or with startOpen).
  */
 export function WishFields({
   wish,
   onChange,
   disabled,
+  startOpen = false,
 }: {
   wish: Wish | null;
   onChange: (wish: Wish | null) => void;
   disabled?: boolean;
+  /** Open even without a wish (e.g. "Add a wish" from the challenge page). */
+  startOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(() => wish !== null);
+  const [open, setOpen] = useState(() => startOpen || wish !== null);
 
   if (!open) {
     return (

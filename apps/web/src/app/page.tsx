@@ -2,6 +2,7 @@ import {
   FILTER_OPTIONS,
   SORT_OPTIONS,
   countEntries,
+  getChallenge,
   listEntriesWithPhotos,
   parseFilter,
   parseSort,
@@ -59,12 +60,14 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
   let error: string | null = null;
   // The total is only a nice-to-have: if counting fails, the line is left out.
   const totalPromise = countEntries(supabase).catch(() => null);
+  // The challenge card just shows "not started" if its progress fails to load.
+  const challengePromise = getChallenge(supabase).catch(() => null);
   try {
     entries = await listEntriesWithPhotos(supabase, { search, sort, filter });
   } catch (err) {
     error = err instanceof Error ? err.message : "Couldn't load entries.";
   }
-  const total = await totalPromise;
+  const [total, challenge] = await Promise.all([totalPromise, challengePromise]);
 
   return (
     <>
@@ -84,7 +87,11 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
         </h1>
         <p className="hidden sm:block font-serif text-lg leading-snug text-muted">{TAGLINE}</p>
       </div>
-      <ThreeForFree className="lg:col-span-2" />
+      <ThreeForFree
+        className="lg:col-span-2"
+        picked={challenge?.picks.length ?? 0}
+        done={challenge?.doneCount ?? 0}
+      />
     </section>
 
     {/* Wide enough for three photos across; the controls stay a readable width. */}

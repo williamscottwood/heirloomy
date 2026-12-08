@@ -43,6 +43,8 @@ export function EntryForm({
   wish: savedWish,
   recordingUrls,
   nextPosition,
+  returnTo,
+  openWish = false,
   children,
 }: {
   id: string;
@@ -59,6 +61,10 @@ export function EntryForm({
   recordingUrls: string[];
   /** Position for the first new recording, after the existing ones. */
   nextPosition: number;
+  /** Where Save goes afterwards: the view page, or the challenge page. */
+  returnTo?: "challenge";
+  /** Open the wish fields straight away. */
+  openWish?: boolean;
   /** Shown between the importance slider and the description (date, recordings). */
   children?: ReactNode;
 }) {
@@ -136,8 +142,8 @@ export function EntryForm({
         setMessage(error instanceof Error ? error.message : "Saving the recordings failed. Try again.");
         return;
       }
-      // Redirects to the view page when everything is saved.
-      const result = await saveEntryEdits(id, { description, importance, info, wish }, uploaded);
+      // Redirects to the view page (or the challenge) when everything is saved.
+      const result = await saveEntryEdits(id, { description, importance, info, wish }, uploaded, returnTo);
       if (result.message) {
         await removeUploadedTakes(supabase, uploaded);
         setMessage(result.message);
@@ -194,7 +200,7 @@ export function EntryForm({
 
         <DetailsFields info={info} onChange={setInfo} disabled={busy} />
 
-        <WishFields wish={wish} onChange={setWish} disabled={busy} />
+        <WishFields wish={wish} onChange={setWish} disabled={busy} startOpen={openWish} />
 
         <ExtraPhotosEditor
           saved={extraPhotos}

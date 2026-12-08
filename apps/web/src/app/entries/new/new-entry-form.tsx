@@ -1,6 +1,13 @@
 "use client";
 
-import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, createEntry, type EntryInfo, type Wish } from "@app/shared";
+import {
+  EMPTY_ENTRY_INFO,
+  MAX_DESCRIPTION_LENGTH,
+  createEntry,
+  type ChallengeSlot,
+  type EntryInfo,
+  type Wish,
+} from "@app/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -14,6 +21,7 @@ import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
 import { VoiceControls } from "../../voice-controls";
 
+import { finishChallengeEntry } from "../../three-for-free/actions";
 import { finishNewEntry } from "./actions";
 import { photoToJpeg } from "./photo-to-jpeg";
 
@@ -33,7 +41,7 @@ function CameraIcon() {
  * shrinks the photo and saves everything with the shared createEntry (the
  * same steps as the app; nothing is left half-saved if a step fails).
  */
-export function NewEntryForm({ userId }: { userId: string }) {
+export function NewEntryForm({ userId, pickSlot }: { userId: string; pickSlot: ChallengeSlot | null }) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [description, setDescription] = useState("");
@@ -76,8 +84,9 @@ export function NewEntryForm({ userId }: { userId: string }) {
     if (!photo) return;
     setMessage(null);
     startSaving(async () => {
+      let entryId: string;
       try {
-        await createEntry(createClient(), {
+        entryId = await createEntry(createClient(), {
           userId,
           photo: photo.jpeg,
           description,
@@ -92,6 +101,10 @@ export function NewEntryForm({ userId }: { userId: string }) {
       } catch (error) {
         // Keep the photo, text and recordings so Save can be pressed again.
         setMessage(error instanceof Error ? error.message : "Saving failed. Try again.");
+        return;
+      }
+      if (pickSlot) {
+        await finishChallengeEntry(pickSlot, entryId); // into the slot, back to the challenge
         return;
       }
       await finishNewEntry(); // back to the album

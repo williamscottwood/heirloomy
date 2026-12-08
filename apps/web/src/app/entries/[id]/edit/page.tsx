@@ -13,7 +13,11 @@ import { Recordings } from "../../../recordings";
 import { EntryForm } from "../entry-form";
 
 /** Editing an entry: /entries/<id>/edit. Viewing it is /entries/<id>. */
-export default function EditEntryPage({ params }: PageProps<"/entries/[id]/edit">) {
+/**
+ * ?from=challenge returns to the challenge page after Save (and Back);
+ * &wish=open opens the wish fields straight away.
+ */
+export default function EditEntryPage({ params, searchParams }: PageProps<"/entries/[id]/edit">) {
   return (
     <>
       <SiteHeader>
@@ -26,7 +30,7 @@ export default function EditEntryPage({ params }: PageProps<"/entries/[id]/edit"
         {/* params and the session cookie are request-time data, so they stream
             in behind a boundary (required with Cache Components). */}
         <Suspense fallback={<p className="text-muted">Loading...</p>}>
-          <EntryEditor params={params} />
+          <EntryEditor params={params} searchParams={searchParams} />
         </Suspense>
       </main>
       <SiteFooter />
@@ -34,8 +38,16 @@ export default function EditEntryPage({ params }: PageProps<"/entries/[id]/edit"
   );
 }
 
-async function EntryEditor({ params }: { params: PageProps<"/entries/[id]/edit">["params"] }) {
+async function EntryEditor({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/entries/[id]/edit">["params"];
+  searchParams: PageProps<"/entries/[id]/edit">["searchParams"];
+}) {
   const { id } = await params;
+  const { from, wish: wishParam } = await searchParams;
+  const fromChallenge = from === "challenge";
   await getCurrentUser();
   const supabase = await createClient();
   // RLS returns nothing for another user's entry, so it 404s like a missing one.
@@ -46,7 +58,7 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]/edit">
 
   return (
     <div className="flex flex-col gap-3 w-full max-w-2xl">
-      <Link href={`/entries/${entry.id}`} className="link self-start">
+      <Link href={fromChallenge ? "/three-for-free" : `/entries/${entry.id}`} className="link self-start">
         ← Back without saving
       </Link>
       {entry.photoUrl ? (
@@ -69,6 +81,8 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]/edit">
         info={{ title: entry.title, original_owner: entry.original_owner, era: entry.era, origin: entry.origin }}
         extraPhotos={entry.extraPhotos}
         wish={entry.wish}
+        returnTo={fromChallenge ? "challenge" : undefined}
+        openWish={wishParam === "open"}
       >
         <p className="text-sm text-muted">
           {new Date(entry.created_at).toLocaleString()} · {entry.source}
