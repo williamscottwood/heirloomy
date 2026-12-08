@@ -12,6 +12,9 @@ export default function AppLayout() {
       <Stack.Screen name="entry/[id]/edit" options={{ title: "Edit entry" }} />
       <Stack.Screen name="three-for-free/index" options={{ title: "Three for Free" }} />
       <Stack.Screen name="three-for-free/choose" options={{ title: "Choose a treasure" }} />
+      <Stack.Screen name="family" options={{ title: "Share with family" }} />
+      {/* The album screen sets its own title (whose album it is). */}
+      <Stack.Screen name="album/[ownerId]" options={{ title: "Family album" }} />
     </Stack>
   );
 }

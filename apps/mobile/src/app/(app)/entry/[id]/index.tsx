@@ -2,6 +2,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { useSession } from "../../../../ctx";
 import { EntryDetailsList } from "../../../../EntryDetailsList";
 import { WishBox } from "../../../../WishBox";
 import { ImportanceNumber } from "../../../../ImportanceNumber";
@@ -22,6 +23,10 @@ export default function EntryScreen() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [showRecordings, setShowRecordings] = useState(false);
+  const { session } = useSession();
+  // Someone else's entry is only readable through a shared family album:
+  // view-only, so no Edit. Unknown until loaded.
+  const mine = !entry || entry.user_id === session?.user.id;
 
   // Reloads whenever the screen comes into view, e.g. back from Edit after
   // saving. This also refreshes the signed URLs, which expire.
@@ -58,12 +63,14 @@ export default function EntryScreen() {
           headerRight: () => (
             <Pressable
               onPress={openEdit}
-              disabled={!entry}
+              disabled={!entry || !mine}
               accessibilityRole="button"
               accessibilityLabel="Edit this entry"
+              accessibilityElementsHidden={!mine}
               hitSlop={12}
             >
-              <AppText style={styles.headerLink}>Edit</AppText>
+              {/* The button stays; only its text goes for family members. */}
+              <AppText style={styles.headerLink}>{mine ? "Edit" : ""}</AppText>
             </Pressable>
           ),
         }}
@@ -101,7 +108,7 @@ export default function EntryScreen() {
 
               <EntryDetailsList info={entry} />
 
-              <WishBox wish={entry.wish} />
+              <WishBox wish={entry.wish} ownerView={mine} />
 
               <AppText muted>Added {new Date(entry.created_at).toLocaleDateString()}</AppText>
 
@@ -127,7 +134,7 @@ export default function EntryScreen() {
               {showRecordings && <RecordingsPlayer recordings={entry.recordings} />}
 
               {/* Easy to find, as well as the Edit link at the top right. */}
-              <AppButton title="Edit" onPress={openEdit} />
+              {mine && <AppButton title="Edit" onPress={openEdit} />}
             </>
           )}
           {message && <AppText>{message}</AppText>}

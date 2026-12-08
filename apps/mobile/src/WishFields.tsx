@@ -1,6 +1,6 @@
 import { MAX_RECIPIENT_LENGTH, MAX_WISH_NOTE_LENGTH, WISH_ACTIONS, type Wish, newWish } from "@app/shared";
 import { useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
 
 import { AppText, COLORS, FONT_SIZE, SERIF, inputStyle } from "./ui";
 
@@ -80,6 +80,21 @@ export function WishFields({
             multiline
             accessibilityLabel="A note, optional"
           />
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <AppText>Let family see this wish</AppText>
+              <AppText muted style={styles.small}>
+                Only relatives you share your album with. Off: only you see it.
+              </AppText>
+            </View>
+            <Switch
+              value={wish.family_can_see}
+              onValueChange={(family_can_see) => onChange({ ...wish, family_can_see })}
+              disabled={disabled}
+              trackColor={{ true: COLORS.accent, false: COLORS.line }}
+              accessibilityLabel="Let family see this wish"
+            />
+          </View>
         </>
       )}
 
@@ -101,6 +116,8 @@ export function WishFields({
 
 const styles = StyleSheet.create({
   start: { alignSelf: "flex-start" },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
+  flex: { flex: 1 },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   small: { fontSize: FONT_SIZE.small },
   box: { gap: 6, borderLeftWidth: 4, borderLeftColor: COLORS.accent, paddingLeft: 12 },

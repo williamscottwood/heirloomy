@@ -2,6 +2,8 @@ import {
   DEFAULT_SORT,
   FILTER_OPTIONS,
   SORT_OPTIONS,
+  albumTitle,
+  type AlbumMember,
   type EntrySort,
   type ImportanceFilter,
 } from "@app/shared";
@@ -9,7 +11,6 @@ import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -19,12 +20,10 @@ import {
 } from "react-native";
 
 import { ChoiceRow } from "../../ChoiceRow";
+import { EntryTile } from "../../EntryTile";
 import { useSession } from "../../ctx";
-import { ImportanceNumber } from "../../ImportanceNumber";
-import { countAllEntries, listEntries, loadChallenge, type EntryWithPhoto } from "../../lib/entries";
+import { countAllEntries, familyAlbums, listEntries, loadChallenge, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
-import { PlayAllButton } from "../../PlayAllButton";
-import { SeeMoreText } from "../../SeeMoreText";
 import { ThreeForFree } from "../../ThreeForFree";
 import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "../../ui";
 
@@ -51,6 +50,8 @@ export default function Home() {
   // Everything saved, whatever the search or filter; null until known.
   const [total, setTotal] = useState<number | null>(null);
   const [challenge, setChallenge] = useState({ picked: 0, done: 0 });
+  // Albums relatives have shared with this user; empty if loading fails.
+  const [shared, setShared] = useState<AlbumMember[]>([]);
 
   const userId = session?.user.id;
 
@@ -63,10 +64,12 @@ export default function Home() {
       const totalPromise = countAllEntries(userId).catch(() => null);
       // The challenge card shows "not started" if its progress fails to load.
       const challengePromise = loadChallenge().catch(() => null);
+      const sharedPromise = familyAlbums(userId).catch(() => []);
       setEntries(await listEntries({ ownerId: userId, search: activeSearch, sort, filter }));
       setTotal(await totalPromise);
       const progress = await challengePromise;
       setChallenge({ picked: progress?.picks.length ?? 0, done: progress?.doneCount ?? 0 });
+      setShared(await sharedPromise);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't load entries.");
     } finally {
@@ -133,6 +136,22 @@ export default function Home() {
             </AppText>
           )}
           <AppText muted>Signed in as {session?.user.email}</AppText>
+          {/* Small links: share your album; open albums shared with you. */}
+          <View style={styles.links}>
+            <Pressable onPress={() => router.push("/family")} accessibilityRole="button" hitSlop={8}>
+              <AppText style={styles.link}>Share with family</AppText>
+            </Pressable>
+            {shared.map((album) => (
+              <Pressable
+                key={album.ownerId}
+                onPress={() => router.push({ pathname: "/album/[ownerId]", params: { ownerId: album.ownerId } })}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <AppText style={styles.link}>{albumTitle(album.ownerName)}</AppText>
+              </Pressable>
+            ))}
+          </View>
           <ThreeForFree
             picked={challenge.picked}
             done={challenge.done}
@@ -199,48 +218,6 @@ export default function Home() {
   );
 }
 
-/**
- * One photo in the grid. Tapping the tile opens the entry; the round button
- * on the photo (only when it has recordings) plays them without opening it.
- */
-function EntryTile({
-  entry,
-  width,
-  onPress,
-}: {
-  entry: EntryWithPhoto;
-  width: number;
-  onPress: () => void;
-}) {
-  const sources = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, { width }, pressed && styles.tilePressed]}
-      accessibilityRole="button"
-      accessibilityHint="Opens this heirloom"
-    >
-      <View>
-        {entry.photoUrl ? (
-          <Image source={{ uri: entry.photoUrl }} style={styles.photo} resizeMode="cover" />
-        ) : (
-          <View style={[styles.photo, styles.photoMissing]} />
-        )}
-        {/* Importance: just the number, bigger and bolder the more it matters. */}
-        <ImportanceNumber importance={entry.importance} style={styles.numberOnPhoto} />
-        <PlayAllButton sources={sources} size={44} style={styles.playOnPhoto} />
-      </View>
-      {!!entry.title && (
-        <AppText serif style={styles.tileTitle}>
-          {entry.title}
-        </AppText>
-      )}
-      <SeeMoreText text={entry.description} />
-      <AppText muted>{new Date(entry.created_at).toLocaleDateString()}</AppText>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   list: { padding: LIST_PADDING, gap: 10 },
   header: { gap: 6, marginBottom: 6 },
@@ -250,33 +227,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   searchInput: { ...inputStyle, paddingVertical: 10 },
+  links: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
+  link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   signOutLink: {
     fontSize: FONT_SIZE.small,
     color: COLORS.accent,
     textDecorationLine: "underline",
   },
-  // Two photos per row, each like a small print: white border, a little
-  // deeper at the bottom, soft shadow, caption below.
+  // Two photos per row (see EntryTile).
   columns: { gap: GAP },
-  tile: {
-    gap: 2,
-    marginBottom: 4,
-    padding: 6,
-    paddingBottom: 10,
-    backgroundColor: COLORS.print,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    borderRadius: 3,
-    shadowColor: COLORS.ink,
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
-  },
-  tilePressed: { opacity: 0.6 },
-  tileTitle: { fontWeight: "700" },
-  photo: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
-  photoMissing: { backgroundColor: COLORS.line },
-  playOnPhoto: { position: "absolute", right: 8, bottom: 8 },
-  numberOnPhoto: { position: "absolute", left: 6, top: 6 },
 });

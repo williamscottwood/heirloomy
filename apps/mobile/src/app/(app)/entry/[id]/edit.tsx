@@ -92,6 +92,11 @@ export default function EditEntryScreen() {
     getEntry(id)
       .then((loaded) => {
         if (cancelled) return;
+        // Family members can view a shared entry but never edit it.
+        if (loaded && loaded.user_id !== session?.user.id) {
+          router.replace({ pathname: "/entry/[id]", params: { id } });
+          return;
+        }
         setEntry(loaded);
         setDescription(loaded?.description ?? "");
         setImportance(loaded?.importance ?? null);

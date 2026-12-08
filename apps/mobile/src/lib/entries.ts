@@ -1,7 +1,16 @@
 import {
   addExtraPhotos,
   addTakesToEntry,
+  cancelInvite,
   countEntries,
+  createInvite,
+  lastOwnerName,
+  listAlbumMembers,
+  listFamilyAlbums,
+  listOpenInvites,
+  removeAlbumMember,
+  type AlbumInvite,
+  type AlbumMember,
   createEntry,
   deleteEntry,
   deleteExtraPhoto,
@@ -159,6 +168,45 @@ export function chooseForChallenge(params: { userId: string; slot: ChallengeSlot
 /** Empties a Three for Free slot; the heirloom stays in the album. */
 export function emptyChallengeSlot(slot: ChallengeSlot): Promise<void> {
   return removeChallengePick(supabase, slot);
+}
+
+// ---------------------------------------------------------------------------
+// Family sharing (view-only): see packages/shared/src/sharing.ts.
+// ---------------------------------------------------------------------------
+
+/** Makes an invite link for the signed-in user's album. */
+export function makeInvite(names: { ownerName: string; inviteeName: string | null }): Promise<AlbumInvite> {
+  return createInvite(supabase, names);
+}
+
+/** Invites not used yet, newest first. */
+export function openInvites(ownerId: string): Promise<AlbumInvite[]> {
+  return listOpenInvites(supabase, ownerId);
+}
+
+/** The name used on the latest invite, to fill in next time. */
+export function savedOwnerName(ownerId: string): Promise<string | null> {
+  return lastOwnerName(supabase, ownerId);
+}
+
+/** Cancels an invite; the link stops working. */
+export function cancelAlbumInvite(inviteId: string): Promise<void> {
+  return cancelInvite(supabase, inviteId);
+}
+
+/** People who can view this owner's album. */
+export function familyMembers(ownerId: string): Promise<AlbumMember[]> {
+  return listAlbumMembers(supabase, ownerId);
+}
+
+/** Albums shared with this user. */
+export function familyAlbums(memberId: string): Promise<AlbumMember[]> {
+  return listFamilyAlbums(supabase, memberId);
+}
+
+/** Ends a membership: the owner removing someone, or a member leaving. */
+export function endMembership(membership: { ownerId: string; memberId: string }): Promise<void> {
+  return removeAlbumMember(supabase, membership);
 }
 
 /** How many entries are in an album in total, whatever is showing. */
