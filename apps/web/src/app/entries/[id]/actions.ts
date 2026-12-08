@@ -5,8 +5,11 @@ import {
   deleteEntry,
   deleteRecording,
   isValidImportance,
+  cleanSpeaker,
   parseEntryInfo,
+  setRecordingSpeaker,
   updateEntryDetails,
+  validateSpeaker,
   type NewRecording,
 } from "@app/shared";
 import { revalidatePath } from "next/cache";
@@ -27,7 +30,10 @@ function parseRecordings(value: unknown, folder: string): NewRecording[] | null 
   const recordings: NewRecording[] = [];
   for (const item of value as unknown[]) {
     if (!item || typeof item !== "object") return null;
-    const { audio_path, duration_ms, position } = item as Record<string, unknown>;
+    const { audio_path, duration_ms, position, speaker } = item as Record<string, unknown>;
+    if (speaker !== undefined && speaker !== null && typeof speaker !== "string") return null;
+    const name = cleanSpeaker(speaker);
+    if (validateSpeaker(name)) return null;
     if (
       typeof audio_path !== "string" ||
       !audio_path.startsWith(folder) ||
@@ -39,7 +45,7 @@ function parseRecordings(value: unknown, folder: string): NewRecording[] | null 
     ) {
       return null;
     }
-    recordings.push({ audio_path, duration_ms: duration_ms as number, position: position as number });
+    recordings.push({ audio_path, duration_ms: duration_ms as number, position: position as number, speaker: name });
   }
   return recordings;
 }
@@ -110,5 +116,26 @@ export async function removeRecording(
   revalidatePath(`/entries/${entryId}`);
   revalidatePath(`/entries/${entryId}/edit`);
   revalidatePath("/");
+  return { message: null };
+}
+
+/** Sets or clears who is telling a saved recording (Edit page). */
+export async function renameRecordingSpeaker(
+  entryId: string,
+  recordingId: string,
+  name: unknown,
+): Promise<EntryFormState> {
+  await getCurrentUser();
+  if (name !== null && typeof name !== "string") {
+    return { message: "That name couldn't be saved." };
+  }
+  const supabase = await createClient();
+  try {
+    await setRecordingSpeaker(supabase, recordingId, name);
+  } catch (error) {
+    return { message: error instanceof Error ? error.message : "Saving the name failed. Try again." };
+  }
+  revalidatePath(`/entries/${entryId}`);
+  revalidatePath(`/entries/${entryId}/edit`);
   return { message: null };
 }

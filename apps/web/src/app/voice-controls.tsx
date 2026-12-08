@@ -1,5 +1,10 @@
 "use client";
 
+import { MAX_SPEAKER_LENGTH, RECORDING_PROMPTS, listSpeakers } from "@app/shared";
+import { useEffect, useState } from "react";
+
+import { createClient } from "@/lib/supabase/client";
+
 import { MAX_RECORDING_MS, type BrowserRecorder } from "./use-browser-recorder";
 
 function formatDuration(ms: number): string {
@@ -18,8 +23,10 @@ function MicrophoneIcon() {
 
 /**
  * Record / Stop / Transcribing... for `useBrowserRecorder`, plus a line
- * saying how many new recordings will be saved. Used on the New entry and
- * edit pages.
+ * saying how many new recordings will be saved, and two small links:
+ * "Who's telling it?" (a name for the next recordings, with names used
+ * before as quick choices) and "Need ideas?" (gentle questions). Used on the
+ * New entry and edit pages.
  */
 export function VoiceControls({
   recorder,
@@ -33,6 +40,7 @@ export function VoiceControls({
 }) {
   const takeCount = recorder.takes.length;
   return (
+    <div className="flex flex-col gap-3">
     <div className="flex flex-wrap items-center gap-3" aria-live="polite">
       {recorder.status === "recording" ? (
         <>
@@ -58,6 +66,87 @@ export function VoiceControls({
             ? `1 new recording (${formatDuration(recorder.takes[0]?.durationMs ?? 0)}) will be saved when you press Save.`
             : `${takeCount} new recordings will be saved when you press Save.`}
         </span>
+      )}
+    </div>
+    <SpeakerAndIdeas recorder={recorder} disabled={disabled} />
+    </div>
+  );
+}
+
+function SpeakerAndIdeas({ recorder, disabled }: { recorder: BrowserRecorder; disabled?: boolean }) {
+  const [speakerOpen, setSpeakerOpen] = useState(false);
+  const [ideasOpen, setIdeasOpen] = useState(false);
+  const [knownNames, setKnownNames] = useState<string[]>([]);
+
+  // Names used before, loaded once when the box is first opened.
+  useEffect(() => {
+    if (!speakerOpen) return;
+    let cancelled = false;
+    void listSpeakers(createClient()).then((names) => {
+      if (!cancelled) setKnownNames(names);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [speakerOpen]);
+
+  const name = recorder.speaker.trim();
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <button
+          type="button"
+          className="link"
+          aria-expanded={speakerOpen}
+          onClick={() => setSpeakerOpen((open) => !open)}
+        >
+          {name ? `Told by ${name}` : "Who’s telling it?"}
+        </button>
+        <button type="button" className="link" aria-expanded={ideasOpen} onClick={() => setIdeasOpen((open) => !open)}>
+          {ideasOpen ? "Hide ideas" : "Need ideas?"}
+        </button>
+      </div>
+
+      {speakerOpen && (
+        <div className="flex flex-col gap-2 border-l-4 border-line pl-4">
+          <label className="flex flex-col gap-1">
+            <span className="text-muted">Who&rsquo;s telling it? Their name goes with each new recording.</span>
+            <input
+              type="text"
+              value={recorder.speaker}
+              onChange={(event) => recorder.setSpeaker(event.target.value)}
+              placeholder="e.g. Aunt Mary, or Me"
+              maxLength={MAX_SPEAKER_LENGTH}
+              readOnly={disabled}
+              className="input"
+            />
+          </label>
+          {knownNames.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted">Used before:</span>
+              {knownNames.map((known) => (
+                <button
+                  key={known}
+                  type="button"
+                  className="btn btn-secondary py-1 text-base"
+                  aria-pressed={known === name}
+                  onClick={() => recorder.setSpeaker(known)}
+                  disabled={disabled}
+                >
+                  {known}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {ideasOpen && (
+        <ul className="flex flex-col gap-1 border-l-4 border-line pl-4 font-serif text-lg">
+          {RECORDING_PROMPTS.map((prompt) => (
+            <li key={prompt}>{prompt}</li>
+          ))}
+        </ul>
       )}
     </div>
   );

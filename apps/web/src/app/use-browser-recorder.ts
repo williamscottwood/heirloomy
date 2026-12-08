@@ -26,6 +26,7 @@ function pickMimeType(): string {
  * library). Each take is transcribed; its text goes to `onText` for the user
  * to edit (never saved automatically) and the take is kept in `takes` to be
  * saved when the user presses Save. Same 2-minute limit as the app.
+ * `speaker` ("Who's telling it?") is attached to each take as it finishes.
  */
 export function useBrowserRecorder({
   onText,
@@ -37,6 +38,12 @@ export function useBrowserRecorder({
   const [status, setStatus] = useState<RecorderStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
   const [takes, setTakes] = useState<BrowserTake[]>([]);
+  const [speaker, setSpeaker] = useState("");
+  // The name when a take finishes, read from the onstop handler.
+  const speakerRef = useRef(speaker);
+  useEffect(() => {
+    speakerRef.current = speaker;
+  }, [speaker]);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -128,7 +135,11 @@ export function useBrowserRecorder({
         return;
       }
       callbacks.current.onText(text);
-      setTakes((previous) => [...previous, { audio, contentType, durationMs, url: URL.createObjectURL(audio) }]);
+      const name = speakerRef.current.trim() || null;
+      setTakes((previous) => [
+        ...previous,
+        { audio, contentType, durationMs, speaker: name, url: URL.createObjectURL(audio) },
+      ]);
     } catch (error) {
       callbacks.current.onMessage(error instanceof Error ? error.message : "Transcription failed. Try again.");
     } finally {
@@ -136,7 +147,7 @@ export function useBrowserRecorder({
     }
   }
 
-  return { status, elapsedMs, takes, start, stop };
+  return { status, elapsedMs, takes, start, stop, speaker, setSpeaker };
 }
 
 export type BrowserRecorder = ReturnType<typeof useBrowserRecorder>;
