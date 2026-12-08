@@ -32,7 +32,11 @@ their own voices. The site name and tagline live in
 - `description` text
 - `source` text, either `typed` or `voice`
 - `created_at` timestamptz
-- `description_tsv` generated full-text index over `description` (search)
+- `title`, `original_owner`, `era`, `origin` text, optional (null when
+  empty; title up to 80 characters, the others 120). Labels and checks in
+  shared `entry-info.ts`.
+- `search_tsv` generated full-text index over the title, description and
+  details (search; replaced `description_tsv`)
 
 `entry_recordings` (every voice take saved with an entry)
 - `id` uuid, primary key
@@ -204,8 +208,10 @@ its own short plan, app and website together unless noted.
    "Show recordings" to reveal the separate players. Editing moved to web
    `/entries/<id>/edit` and app `entry/[id]/edit.tsx`; Save returns to the
    view, Delete to the album. Add new item fields to both pages.
-3. Optional short title per item (shown on the grid, searchable) and "Add
-   details": original owner, roughly when, where it came from.
+3. Done: optional title (above the story on New/Edit, bold on the grids,
+   the view page's heading) and "+ Add details" (who it first belonged to,
+   roughly when, where it came from; listed on the view page when filled).
+   Search covers them all (`search_entries`, `search_tsv`).
 4. Extra photos per item ("Add photos"), e.g. a maker's mark: own table.
 5. Who's telling it (a name on each recording) and recording prompts behind
    a "Need ideas?" link.
