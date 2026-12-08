@@ -11,11 +11,14 @@ export function DeleteRecordingButton({
   entryId,
   recordingId,
   label,
+  keepsDescription = true,
 }: {
   entryId: string;
   recordingId: string;
   /** e.g. "recording 2", for the confirmation and screen readers. */
   label: string;
+  /** Mention that the description is kept (true for the owner's takes). */
+  keepsDescription?: boolean;
 }) {
   const [state, action, pending] = useActionState(
     removeRecording.bind(null, entryId, recordingId),
@@ -25,7 +28,8 @@ export function DeleteRecordingButton({
     <form
       action={action}
       onSubmit={(event) => {
-        if (!window.confirm(`Delete ${label}? The description stays as it is. This can't be undone.`)) {
+        const kept = keepsDescription ? " The description stays as it is." : "";
+        if (!window.confirm(`Delete ${label}?${kept} This can't be undone.`)) {
           event.preventDefault();
         }
       }}

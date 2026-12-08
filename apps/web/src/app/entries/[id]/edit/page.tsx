@@ -1,4 +1,4 @@
-import { getEntryWithPhoto, nextRecordingPosition } from "@app/shared";
+import { getEntryWithPhoto, nextRecordingPosition, ownerRecordings } from "@app/shared";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -80,7 +80,7 @@ async function EntryEditor({
         userId={entry.user_id}
         nextPosition={nextRecordingPosition(entry.recordings)}
         description={entry.description}
-        recordingUrls={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
+        recordingUrls={ownerRecordings(entry).flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
         importance={entry.importance}
         info={{ title: entry.title, original_owner: entry.original_owner, era: entry.era, origin: entry.origin }}
         extraPhotos={entry.extraPhotos}

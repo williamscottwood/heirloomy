@@ -54,6 +54,9 @@ export function Recordings({
               <span className="text-sm text-muted">Recording unavailable. Refresh the page to try again.</span>
             )}
             <span className="text-sm text-muted">{formatDuration(recording.duration_ms)}</span>
+            {recording.transcript && (
+              <span className="basis-full font-serif italic text-muted">Family memory: {recording.transcript}</span>
+            )}
             {entryId && (
               <DeleteRecordingButton
                 entryId={entryId}

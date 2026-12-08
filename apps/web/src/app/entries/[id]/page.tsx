@@ -1,4 +1,10 @@
-import { getEntryWithPhoto } from "@app/shared";
+import {
+  familyMemories,
+  getEntryWithPhoto,
+  listFamilyAlbums,
+  nextRecordingPosition,
+  ownerRecordings,
+} from "@app/shared";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -13,7 +19,10 @@ import { SiteFooter, SiteHeader } from "../../album-header";
 import { ImportanceNumber } from "../../importance-number";
 import { PhotoGallery } from "../../photo-gallery";
 import { PlayAllButton } from "../../play-all-button";
+import { FamilyMemories } from "../../family-memories";
 import { Recordings } from "../../recordings";
+
+import { AddMemory } from "./add-memory";
 
 /**
  * One heirloom, read-only: /entries/<id>. A calm page to look and listen;
@@ -50,8 +59,17 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
   }
   // Someone else's entry is only readable through a shared family album (RLS).
   const mine = entry.user_id === user.id;
-  const recordingUrls = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
-  const count = entry.recordings.length;
+  // The owner's own takes play beside the story; relatives' memories are
+  // listed separately under Family memories.
+  const own = ownerRecordings(entry);
+  const memories = familyMemories(entry);
+  const recordingUrls = own.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
+  const count = own.length;
+  // For a relative: the name the owner gave them, to fill in "Who's telling it?".
+  const memberName = mine
+    ? null
+    : ((await listFamilyAlbums(supabase, user.id).catch(() => [])).find((a) => a.ownerId === entry.user_id)
+        ?.memberName ?? null);
 
   return (
     <article className="flex flex-col gap-4 w-full max-w-2xl">
@@ -101,9 +119,19 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
             <span className="hidden group-open:inline">Hide {count === 1 ? "the recording" : "recordings"}</span>
           </summary>
           <div className="pt-3">
-            <Recordings recordings={entry.recordings} />
+            <Recordings recordings={own} />
           </div>
         </details>
+      )}
+
+      <FamilyMemories entryId={entry.id} memories={memories} viewerId={user.id} viewerIsOwner={mine} />
+      {!mine && (
+        <AddMemory
+          entryId={entry.id}
+          ownerId={entry.user_id}
+          firstPosition={nextRecordingPosition(entry.recordings)}
+          defaultSpeaker={memberName}
+        />
       )}
     </article>
   );

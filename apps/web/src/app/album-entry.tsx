@@ -1,4 +1,4 @@
-import type { EntryWithPhoto } from "@app/shared";
+import { ownerRecordings, type EntryWithPhoto } from "@app/shared";
 import Link from "next/link";
 
 import { ImportanceNumber } from "./importance-number";
@@ -11,7 +11,8 @@ import { SeeMoreText } from "./see-more";
  * story below. The photo and Open go to its page.
  */
 export function AlbumEntry({ entry }: { entry: EntryWithPhoto }) {
-  const recordingUrls = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
+  // The owner's own telling; relatives' memories are on the item's page.
+  const recordingUrls = ownerRecordings(entry).flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
   return (
     // Each entry looks like a print in an album, with its caption below.
     <li className="print flex flex-col gap-2">
