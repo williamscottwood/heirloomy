@@ -11,12 +11,13 @@ import {
 } from "./constants";
 import { cleanEntryInfo, validateEntryInfo } from "./entry-info";
 import { addExtraPhotos, type ExtraPhotoWithUrl, type NewExtraPhoto } from "./photos";
+import { cleanSpeaker, validateSpeaker } from "./speakers";
 import type { Entry, EntryInfo, EntryPhoto, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
 import { DEFAULT_SORT, type EntrySort, type ImportanceFilter } from "./importance";
 import { isValidImportance, validateDescription, validateNewEntry } from "./validation";
 
 /** A saved voice recording with a short-lived signed URL for playback. */
-export type RecordingWithUrl = Pick<EntryRecording, "id" | "audio_path" | "duration_ms" | "position"> & {
+export type RecordingWithUrl = Pick<EntryRecording, "id" | "audio_path" | "duration_ms" | "position" | "speaker"> & {
   audioUrl: string | null;
 };
 
@@ -38,7 +39,7 @@ type EntryRow = Entry & { entry_recordings: RecordingRow[] | null; entry_photos?
 // The entry's columns plus its recordings, fetched in the same request
 // (PostgREST follows the entry_recordings.entry_id foreign key).
 const ENTRY_SELECT =
-  "id, user_id, image_path, description, source, created_at, importance, title, original_owner, era, origin, entry_recordings(id, audio_path, duration_ms, position)";
+  "id, user_id, image_path, description, source, created_at, importance, title, original_owner, era, origin, entry_recordings(id, audio_path, duration_ms, position, speaker)";
 
 /** Signs many paths in one bucket at once; a failure just means no URLs. */
 async function signPaths(
@@ -169,6 +170,8 @@ export type NewTake = {
   durationMs: number;
   /** e.g. "audio/mp4" (the app, most browsers) or "audio/webm;codecs=opus". */
   contentType: string;
+  /** Who is telling it, if given when it was recorded. */
+  speaker?: string | null;
 };
 
 /**
@@ -192,7 +195,12 @@ export async function uploadTakes(
       if (error) {
         throw new Error(`Recording upload failed: ${error.message}`);
       }
-      recordings.push({ audio_path, duration_ms: Math.round(take.durationMs), position });
+      const speaker = cleanSpeaker(take.speaker);
+      const invalidSpeaker = validateSpeaker(speaker);
+      if (invalidSpeaker) {
+        throw new Error(invalidSpeaker);
+      }
+      recordings.push({ audio_path, duration_ms: Math.round(take.durationMs), position, speaker });
     }
   } catch (error) {
     await removeUploadedTakes(client, recordings);

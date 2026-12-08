@@ -33,6 +33,8 @@ export interface EntryRecording {
   duration_ms: number;
   /** Playback order within the entry, starting at 0 */
   position: number;
+  /** Who is telling the story, e.g. "Aunt Mary"; null if not given */
+  speaker: string | null;
   created_at: string;
 }
 
@@ -51,7 +53,7 @@ export interface EntryPhoto {
 }
 
 /** Fields the client supplies when linking an uploaded recording to an entry */
-export type NewRecording = Pick<EntryRecording, "audio_path" | "duration_ms" | "position">;
+export type NewRecording = Pick<EntryRecording, "audio_path" | "duration_ms" | "position" | "speaker">;
 
 /** Fields the client supplies when creating an entry (user_id defaults to auth.uid()) */
 export interface NewEntry extends EntryInfo {

@@ -8,3 +8,4 @@ export * from "./importance";
 export * from "./challenge";
 export * from "./entry-info";
 export * from "./photos";
+export * from "./speakers";
