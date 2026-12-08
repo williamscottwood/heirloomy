@@ -199,8 +199,11 @@ Billing waits until the prototype is richer. One step at a time, each with
 its own short plan, app and website together unless noted.
 
 1. Done: removed the 120pt Expo Go dev-menu gap at the top of app screens.
-2. A read-only view page per item (photo, title, story, play button, and
-   whatever else is filled in); Edit is a separate button.
+2. Done: a read-only view page per item (web `/entries/<id>`, app
+   `entry/[id]/index.tsx`): photo with its number, story, play button, date,
+   "Show recordings" to reveal the separate players. Editing moved to web
+   `/entries/<id>/edit` and app `entry/[id]/edit.tsx`; Save returns to the
+   view, Delete to the album. Add new item fields to both pages.
 3. Optional short title per item (shown on the grid, searchable) and "Add
    details": original owner, roughly when, where it came from.
 4. Extra photos per item ("Add photos"), e.g. a maker's mark: own table.
