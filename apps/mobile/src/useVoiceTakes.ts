@@ -43,7 +43,8 @@ export function appendTranscript(previous: string, text: string): string {
  * Each take is transcribed; its text is handed to `onText` for the user to
  * edit (never saved automatically), and the take is kept in `clips` to be
  * saved with the entry. Temporary playback copies are deleted when the
- * screen closes.
+ * screen closes. `speaker` ("Who's telling it?") goes with each take as it
+ * finishes.
  */
 export function useVoiceTakes({
   onText,
@@ -59,6 +60,9 @@ export function useVoiceTakes({
   const recorderState = useAudioRecorderState(recorder);
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [clips, setClips] = useState<RecordedClip[]>([]);
+  const [speaker, setSpeaker] = useState("");
+  const speakerRef = useRef(speaker);
+  speakerRef.current = speaker;
   const finishing = useRef(false);
 
   // Latest callbacks, so finish() doesn't change identity on every render.
@@ -115,7 +119,8 @@ export function useVoiceTakes({
         deleteQuietly(copy.uri);
       } else {
         callbacks.current.onText(text);
-        setClips((previous) => [...previous, { audio, durationMs, uri: copy.uri }]);
+        const name = speakerRef.current.trim() || null;
+        setClips((previous) => [...previous, { audio, durationMs, uri: copy.uri, speaker: name }]);
       }
     } catch (error) {
       callbacks.current.onMessage(error instanceof Error ? error.message : "Transcription failed. Try again.");
@@ -131,7 +136,7 @@ export function useVoiceTakes({
     }
   }, [status, recorderState.durationMillis, finish]);
 
-  return { status, durationMs: recorderState.durationMillis, clips, start, finish };
+  return { status, durationMs: recorderState.durationMillis, clips, start, finish, speaker, setSpeaker };
 }
 
 export type VoiceTakes = ReturnType<typeof useVoiceTakes>;

@@ -8,6 +8,8 @@ import {
   deleteRecording,
   getEntryWithPhoto,
   listEntriesWithPhotos,
+  listSpeakers,
+  setRecordingSpeaker,
   updateEntryDetails,
   updatePhotoCaptions,
   validateDescription,
@@ -56,11 +58,16 @@ async function toExtraPhotos(photos: PickedPhoto[]) {
 
 /** One voice take kept on the New entry screen, waiting to be saved. */
 /** `uri` is a temporary local copy, for playback before saving. */
-export type RecordedClip = { audio: ArrayBuffer; durationMs: number; uri: string };
+export type RecordedClip = { audio: ArrayBuffer; durationMs: number; uri: string; speaker: string | null };
 
 /** The app records AAC in .m4a files. */
 function toTakes(clips: RecordedClip[]): NewTake[] {
-  return clips.map((clip) => ({ audio: clip.audio, durationMs: clip.durationMs, contentType: "audio/mp4" }));
+  return clips.map((clip) => ({
+    audio: clip.audio,
+    durationMs: clip.durationMs,
+    contentType: "audio/mp4",
+    speaker: clip.speaker,
+  }));
 }
 
 /**
@@ -167,6 +174,16 @@ export async function addPhotosToEntry(params: {
 /** Saves changed captions of saved extra photos. */
 export function savePhotoCaptions(changes: { id: string; caption: string | null }[]): Promise<void> {
   return updatePhotoCaptions(supabase, changes);
+}
+
+/** Names given to recordings before, most recent first (quick choices). */
+export function knownSpeakers(): Promise<string[]> {
+  return listSpeakers(supabase);
+}
+
+/** Sets or clears who is telling a saved recording. */
+export function renameRecording(recordingId: string, name: string | null): Promise<void> {
+  return setRecordingSpeaker(supabase, recordingId, name);
 }
 
 /** Removes one extra photo and its file. */

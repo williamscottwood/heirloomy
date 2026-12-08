@@ -35,6 +35,7 @@ import {
   removeEntry,
   removeExtraPhoto,
   removeRecording,
+  renameRecording,
   savePhotoCaptions,
   updateEntry,
   type EntryWithPhoto,
@@ -264,6 +265,14 @@ export default function EditEntryScreen() {
             <RecordingsPlayer
               recordings={entry.recordings}
               onDelete={confirmDeleteRecording}
+              onRename={async (recording, name) => {
+                await renameRecording(recording.id, name);
+                const speaker = name.trim() || null;
+                setEntry((current) => current && {
+                  ...current,
+                  recordings: current.recordings.map((r) => (r.id === recording.id ? { ...r, speaker } : r)),
+                });
+              }}
               disabled={working}
             />
             <TitleField info={info} onChange={setInfo} disabled={working} />

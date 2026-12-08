@@ -1,9 +1,9 @@
-import type { RecordingWithUrl } from "@app/shared";
+import { MAX_SPEAKER_LENGTH, type RecordingWithUrl } from "@app/shared";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { AppButton, AppText, COLORS } from "./ui";
+import { AppButton, AppText, COLORS, inputStyle } from "./ui";
 
 function formatDuration(ms: number): string {
   const totalSeconds = Math.round(ms / 1000);
@@ -13,15 +13,19 @@ function formatDuration(ms: number): string {
 /**
  * A list of an entry's voice recordings, each with a large Play / Stop button.
  * One shared player: starting a recording stops whichever one was playing.
+ * Each shows who told it, if known.
  */
 export function RecordingsPlayer({
   recordings,
   onDelete,
+  onRename,
   disabled,
 }: {
   recordings: RecordingWithUrl[];
   /** When given, each recording gets a Delete button (the screen confirms first). */
   onDelete?: (recording: RecordingWithUrl) => void;
+  /** When given, who told each recording can be changed (saved straight away). */
+  onRename?: (recording: RecordingWithUrl, name: string) => Promise<void>;
   disabled?: boolean;
 }) {
   const player = useAudioPlayer(null);
@@ -70,7 +74,13 @@ export function RecordingsPlayer({
         const isPlaying = playingId === recording.id;
         const label = recordings.length === 1 ? "" : ` ${index + 1}`;
         return (
-          <View key={recording.id} style={styles.row}>
+          <View key={recording.id} style={styles.item}>
+          {onRename ? (
+            <SpeakerName recording={recording} onRename={onRename} disabled={disabled} />
+          ) : (
+            !!recording.speaker && <AppText serif>Told by {recording.speaker}</AppText>
+          )}
+          <View style={styles.row}>
             <View style={styles.button}>
               <AppButton
                 title={isPlaying ? `Stop${label}` : `Play${label}`}
@@ -92,6 +102,7 @@ export function RecordingsPlayer({
               />
             )}
           </View>
+          </View>
         );
       })}
       {error && <AppText>{error}</AppText>}
@@ -99,8 +110,86 @@ export function RecordingsPlayer({
   );
 }
 
+/** Who told one saved recording, with a link to change it (Edit screen). */
+function SpeakerName({
+  recording,
+  onRename,
+  disabled,
+}: {
+  recording: RecordingWithUrl;
+  onRename: (recording: RecordingWithUrl, name: string) => Promise<void>;
+  disabled?: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(recording.speaker ?? "");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function save() {
+    setSaving(true);
+    setMessage(null);
+    try {
+      await onRename(recording, name);
+      setEditing(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Saving the name failed. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <View style={styles.speakerRow}>
+        {!!recording.speaker && <AppText serif>Told by {recording.speaker}</AppText>}
+        <Pressable
+          onPress={() => {
+            setName(recording.speaker ?? "");
+            setEditing(true);
+          }}
+          disabled={disabled}
+          accessibilityRole="button"
+          hitSlop={8}
+        >
+          <AppText style={styles.link}>{recording.speaker ? "Change name" : "Add who’s telling it"}</AppText>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.editBox}>
+      <TextInput
+        style={styles.input}
+        value={name}
+        onChangeText={setName}
+        placeholder="e.g. Aunt Mary"
+        placeholderTextColor={COLORS.muted}
+        maxLength={MAX_SPEAKER_LENGTH}
+        editable={!saving}
+        autoFocus
+        returnKeyType="done"
+        onSubmitEditing={() => void save()}
+        accessibilityLabel="Who's telling this recording"
+      />
+      <View style={styles.speakerRow}>
+        <AppButton title={saving ? "Saving..." : "Save name"} onPress={() => void save()} disabled={saving} />
+        <Pressable onPress={() => setEditing(false)} disabled={saving} accessibilityRole="button" hitSlop={8}>
+          <AppText style={styles.link}>Cancel</AppText>
+        </Pressable>
+      </View>
+      {message && <AppText>{message}</AppText>}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   list: { gap: 8 },
+  item: { gap: 4 },
+  speakerRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4 },
+  link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
+  editBox: { gap: 6 },
+  input: { ...inputStyle, paddingVertical: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   button: { flex: 1 },
 });
