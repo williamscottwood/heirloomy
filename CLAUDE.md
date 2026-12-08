@@ -45,6 +45,8 @@ their own voices. The site name and tagline live in
 - `audio_path` text (path in the private `entry-audio` bucket:
   `<user_id>/<entry_id>/<file>.m4a`)
 - `duration_ms` integer, `position` integer (playback order), `created_at`
+- `speaker` text, optional (up to 80): who is telling it. The only column
+  users may update (column grant + RLS). Search matches speaker names too.
 
 `entry_photos` (extra photos of an entry; the main one is `entries.image_path`)
 - `id`, `entry_id` (deleted with the entry), `user_id`, `image_path` (private
@@ -223,8 +225,10 @@ its own short plan, app and website together unless noted.
    one is immediate after a confirm. View page: thumbnails under the main
    photo, opening large with Previous / Next (`PhotoGallery`). Album lists
    don't load them. Deleting an entry removes their files too.
-5. Who's telling it (a name on each recording) and recording prompts behind
-   a "Need ideas?" link.
+5. Done: "Who's telling it?" beside Record (a name for the next takes; names
+   used before as quick choices, shared `listSpeakers`), "Told by ..." on
+   each recording, changed on the edit screens (saved straight away), and
+   "Need ideas?" with gentle questions (shared `RECORDING_PROMPTS`).
 6. Keepsake wishes ("Add a wish"): who it goes to, what should happen to it
    (pass on, keep in the family, donate, other), optional note. Only the
    owner edits; only the owner sees until sharing decides otherwise.
