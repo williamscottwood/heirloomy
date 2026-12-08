@@ -11,7 +11,7 @@ const initialState: LoginState = { message: null };
  * password side by side, both buttons on one row. Fields keep their full
  * height so they stay easy to tap.
  */
-export function LoginForm() {
+export function LoginForm({ next = null }: { next?: string | null }) {
   const [state, formAction, pending] = useActionState(authenticate, initialState);
 
   return (
@@ -21,8 +21,9 @@ export function LoginForm() {
       aria-labelledby="sign-in"
     >
       <h2 id="sign-in" className="font-serif text-xl font-semibold">
-        Sign in to your album
+        {next ? "Sign in, or create a free account, to see the album shared with you" : "Sign in to your album"}
       </h2>
+      {next && <input type="hidden" name="next" value={next} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="sr-only" htmlFor="email">
           Email

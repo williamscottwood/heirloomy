@@ -42,7 +42,7 @@ export default function ChoosePage({ searchParams }: PageProps<"/three-for-free/
 }
 
 async function Choices({ searchParams }: { searchParams: PageProps<"/three-for-free/choose">["searchParams"] }) {
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const { slot: slotParam, failed } = await searchParams;
   const slot = parseChallengeSlot(slotParam);
   if (!slot) {
@@ -53,7 +53,7 @@ async function Choices({ searchParams }: { searchParams: PageProps<"/three-for-f
   let error: string | null = null;
   try {
     const [all, challenge] = await Promise.all([
-      listEntriesWithPhotos(supabase, { sort: "importance" }),
+      listEntriesWithPhotos(supabase, { ownerId: user.id, sort: "importance" }),
       getChallenge(supabase),
     ]);
     const pickedElsewhere = new Set(challenge.picks.filter((p) => p.slot !== slot).map((p) => p.entryId));

@@ -1,6 +1,6 @@
 import { getEntryWithPhoto, nextRecordingPosition } from "@app/shared";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
@@ -48,12 +48,16 @@ async function EntryEditor({
   const { id } = await params;
   const { from, wish: wishParam } = await searchParams;
   const fromChallenge = from === "challenge";
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const supabase = await createClient();
   // RLS returns nothing for another user's entry, so it 404s like a missing one.
   const entry = await getEntryWithPhoto(supabase, id);
   if (!entry) {
     notFound();
+  }
+  // Family members can view a shared entry but never edit it.
+  if (entry.user_id !== user.id) {
+    redirect(`/entries/${entry.id}`);
   }
 
   return (

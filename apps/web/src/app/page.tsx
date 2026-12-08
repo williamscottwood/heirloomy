@@ -2,8 +2,10 @@ import {
   FILTER_OPTIONS,
   SORT_OPTIONS,
   countEntries,
+  albumTitle,
   getChallenge,
   listEntriesWithPhotos,
+  listFamilyAlbums,
   parseFilter,
   parseSort,
   type EntryWithPhoto,
@@ -19,9 +21,7 @@ import { AccountMenu } from "./account-menu";
 import { AutoSubmitSelect } from "./auto-submit-select";
 import { SiteFooter, SiteHeader, TAGLINE } from "./album-header";
 import { PhotoFrame, Teacup } from "./heirlooms";
-import { ImportanceNumber } from "./importance-number";
-import { PlayAllButton } from "./play-all-button";
-import { SeeMoreText } from "./see-more";
+import { AlbumEntry } from "./album-entry";
 import { ThreeForFree } from "./three-for-free";
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -48,7 +48,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
 async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   // Redirects to /login when signed out, before anything is fetched.
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const supabase = await createClient();
   const { q, sort: sortParam, show } = await searchParams;
   const search = (typeof q === "string" ? q : "").trim();
@@ -59,15 +59,17 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
   let entries: EntryWithPhoto[] = [];
   let error: string | null = null;
   // The total is only a nice-to-have: if counting fails, the line is left out.
-  const totalPromise = countEntries(supabase).catch(() => null);
+  const totalPromise = countEntries(supabase, user.id).catch(() => null);
   // The challenge card just shows "not started" if its progress fails to load.
   const challengePromise = getChallenge(supabase).catch(() => null);
+  // Albums relatives have shared with this user; left out if loading fails.
+  const familyPromise = listFamilyAlbums(supabase, user.id).catch(() => []);
   try {
-    entries = await listEntriesWithPhotos(supabase, { search, sort, filter });
+    entries = await listEntriesWithPhotos(supabase, { ownerId: user.id, search, sort, filter });
   } catch (err) {
     error = err instanceof Error ? err.message : "Couldn't load entries.";
   }
-  const [total, challenge] = await Promise.all([totalPromise, challengePromise]);
+  const [total, challenge, familyAlbums] = await Promise.all([totalPromise, challengePromise, familyPromise]);
 
   return (
     <>
@@ -86,6 +88,17 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
           )}
         </h1>
         <p className="hidden sm:block font-serif text-lg leading-snug text-muted">{TAGLINE}</p>
+        <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <Link href="/family" className="link">
+            Share with family
+          </Link>
+          {familyAlbums.length > 0 && <span className="text-muted">Shared with you:</span>}
+          {familyAlbums.map((album) => (
+            <Link key={album.ownerId} href={`/albums/${album.ownerId}`} className="link">
+              {albumTitle(album.ownerName)}
+            </Link>
+          ))}
+        </p>
       </div>
       <ThreeForFree
         className="lg:col-span-2"
@@ -193,7 +206,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
           narrower screens so the photos never get too small to see. */}
       <ul className="grid w-full gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry) => (
-          <EntryItem key={entry.id} entry={entry} />
+          <AlbumEntry key={entry.id} entry={entry} />
         ))}
       </ul>
     </section>
@@ -206,41 +219,5 @@ function PlusIcon() {
     <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
       <path d="M12 5v14M5 12h14" strokeLinecap="round" />
     </svg>
-  );
-}
-
-function EntryItem({ entry }: { entry: EntryWithPhoto }) {
-  const recordingUrls = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
-  return (
-    // Each entry looks like a print in an album, with its caption below.
-    <li className="print flex flex-col gap-2">
-      <div className="relative">
-        {/* The photo opens the item's own page. */}
-        <Link href={`/entries/${entry.id}`} className="block hover:opacity-90" aria-label="Open this heirloom">
-          {entry.photoUrl ? (
-            // Plain <img>: signed URLs are short-lived and per-user, so Next's
-            // image optimizer would add config without any benefit yet.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={entry.photoUrl} alt={entry.title ?? entry.description} className="print-photo aspect-square object-cover" />
-          ) : (
-            <div className="print-photo aspect-square" />
-          )}
-        </Link>
-        {/* Importance: just the number, bigger and bolder the more it matters. */}
-        <ImportanceNumber importance={entry.importance} className="absolute left-2 top-2" />
-        {/* Plays this photo's recordings right here, without opening it. */}
-        <PlayAllButton sources={recordingUrls} small className="absolute right-2 bottom-2" />
-      </div>
-      <div className="flex flex-col gap-2 px-1">
-        {entry.title && <h3 className="font-serif text-xl font-semibold leading-snug">{entry.title}</h3>}
-        <SeeMoreText text={entry.description} className="font-serif text-lg leading-snug" />
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-sm text-muted">{new Date(entry.created_at).toLocaleDateString()}</p>
-          <Link href={`/entries/${entry.id}`} className="link text-sm">
-            Open
-          </Link>
-        </div>
-      </div>
-    </li>
   );
 }

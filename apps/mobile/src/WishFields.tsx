@@ -1,4 +1,4 @@
-import { MAX_RECIPIENT_LENGTH, MAX_WISH_NOTE_LENGTH, WISH_ACTIONS, type Wish } from "@app/shared";
+import { MAX_RECIPIENT_LENGTH, MAX_WISH_NOTE_LENGTH, WISH_ACTIONS, type Wish, newWish } from "@app/shared";
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
@@ -43,7 +43,7 @@ export function WishFields({
           return (
             <Pressable
               key={choice.value}
-              onPress={() => onChange({ recipient: null, note: null, ...wish, action: choice.value })}
+              onPress={() => onChange(wish ? { ...wish, action: choice.value } : newWish(choice.value))}
               disabled={disabled}
               accessibilityRole="radio"
               accessibilityState={{ checked: chosen }}

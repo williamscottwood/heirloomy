@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_RECIPIENT_LENGTH, MAX_WISH_NOTE_LENGTH, WISH_ACTIONS, type Wish } from "@app/shared";
+import { MAX_RECIPIENT_LENGTH, MAX_WISH_NOTE_LENGTH, WISH_ACTIONS, type Wish, newWish } from "@app/shared";
 import { useState } from "react";
 
 /**
@@ -45,7 +45,7 @@ export function WishFields({
                 role="radio"
                 aria-checked={chosen}
                 disabled={disabled}
-                onClick={() => onChange({ recipient: null, note: null, ...wish, action: choice.value })}
+                onClick={() => onChange(wish ? { ...wish, action: choice.value } : newWish(choice.value))}
                 className={`btn justify-start ${chosen ? "" : "btn-secondary"}`}
               >
                 {choice.label}
@@ -84,6 +84,21 @@ export function WishFields({
               rows={2}
               className="input font-serif"
             />
+          </label>
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={wish.family_can_see}
+              onChange={(event) => onChange({ ...wish, family_can_see: event.target.checked })}
+              disabled={disabled}
+              className="mt-1 h-6 w-6 shrink-0 accent-accent"
+            />
+            <span>
+              Let family see this wish
+              <span className="block text-sm text-muted">
+                Only relatives you share your album with. Off: only you see it.
+              </span>
+            </span>
           </label>
         </>
       )}

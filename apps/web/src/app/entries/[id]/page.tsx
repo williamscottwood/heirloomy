@@ -41,26 +41,31 @@ export default function EntryPage({ params }: PageProps<"/entries/[id]">) {
 
 async function EntryView({ params }: { params: PageProps<"/entries/[id]">["params"] }) {
   const { id } = await params;
-  await getCurrentUser();
+  const user = await getCurrentUser();
   const supabase = await createClient();
   // RLS returns nothing for another user's entry, so it 404s like a missing one.
   const entry = await getEntryWithPhoto(supabase, id);
   if (!entry) {
     notFound();
   }
+  // Someone else's entry is only readable through a shared family album (RLS).
+  const mine = entry.user_id === user.id;
   const recordingUrls = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
   const count = entry.recordings.length;
 
   return (
     <article className="flex flex-col gap-4 w-full max-w-2xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/" className="link">
-          ← Back to your heirlooms
+        <Link href={mine ? "/" : `/albums/${entry.user_id}`} className="link">
+          {mine ? "← Back to your heirlooms" : "← Back to the family album"}
         </Link>
-        <Link href={`/entries/${entry.id}/edit`} className="btn">
-          <PencilIcon />
-          Edit
-        </Link>
+        {/* Family members (view-only) get no Edit button. */}
+        {mine && (
+          <Link href={`/entries/${entry.id}/edit`} className="btn">
+            <PencilIcon />
+            Edit
+          </Link>
+        )}
       </div>
 
       {entry.title && <h1 className="font-serif text-3xl font-semibold leading-tight">{entry.title}</h1>}
@@ -84,7 +89,7 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
 
       <EntryDetailsList info={entry} />
 
-      <WishBox wish={entry.wish} />
+      <WishBox wish={entry.wish} ownerView={mine} />
 
       <p className="text-sm text-muted">Added {new Date(entry.created_at).toLocaleDateString()}</p>
 

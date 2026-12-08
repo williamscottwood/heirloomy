@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
+import { safeNext } from "./next";
+
 export type LoginState = { message: string | null };
 
 // One action for both buttons; the clicked button's name/value ("intent")
@@ -29,8 +31,12 @@ export async function authenticate(_prev: LoginState, formData: FormData): Promi
   }
   if (!data.session) {
     // Only happens if "Confirm email" is still on in the Supabase dashboard.
-    return { message: "Check your email to confirm your account, then sign in." };
+    return {
+      message: safeNext(formData.get("next"))
+        ? "Check your email to confirm your account, then open the invite link again."
+        : "Check your email to confirm your account, then sign in.",
+    };
   }
 
-  redirect("/");
+  redirect(safeNext(formData.get("next")) ?? "/");
 }
