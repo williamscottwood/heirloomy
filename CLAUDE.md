@@ -61,6 +61,11 @@ of its own so sharing can hide wishes)
   up to 120), `note` (optional, up to 500), `updated_at`. Search matches the
   recipient. Shared code in `wishes.ts`.
 
+`challenge_picks` (Three for Free; owner-only RLS)
+- `user_id`, `slot` (1 to 3; primary key with user_id), `entry_id` (unique,
+  deleted with the entry), `created_at`. Progress isn't stored: it comes
+  from the entry's recordings and wish.
+
 Also on `entries`: `importance` smallint, 1 (not important) to 10 (a family
 treasure), null until rated.
 
@@ -203,11 +208,8 @@ auth on mobile and web; mobile photo + typed description + list; web list.
   (shared `countEntries`), descriptions cut to 3 lines with See more / See
   less (`SeeMoreText` / `see-more.tsx`). Signed in, the website's long
   `Intro` is replaced by a compact count row; the login page keeps it.
-- PROTOTYPE ad: a "Three for Free" challenge card (`ThreeForFree`) with a
-  Details dialog (wording in shared `challenge.ts`). Nothing is saved; it
-  only gauges interest. Picking what happens to each item and notifying
-  people belongs with keepsake wishes (Phase 3, step 6). Replaced by the real
-  challenge in step 7.
+- "Three for Free" challenge card (`ThreeForFree`) on the home screens,
+  with a Details dialog; the real challenge came in Phase 3, step 7.
 
 Not yet: HEIC photos on the website outside Safari (Chrome/Edge can't decode
   them), Android testing (only tested on iPhone so far).
@@ -240,8 +242,13 @@ its own short plan, app and website together unless noted.
    choices, who should have it, a note; saved with Save); a framed Wish box
    on the view page (`WishBox`, wording from shared `describeWish`). Only
    the owner sees or edits wishes until step 9 decides otherwise.
-7. Three for Free for real: a guided flow to pick 3 treasures, record why,
-   set a wish for each, with progress ("2 of 3 done"). Replaces the mock ad.
+7. Done: Three for Free. Web `/three-for-free` (+ `/choose?slot=N`), app
+   `three-for-free/index.tsx` (+ `choose.tsx`): three slots, each chosen
+   from saved heirlooms or added new (`?pick=N` on New entry), with a
+   checklist: told why (has a recording; typed alone doesn't count) and a
+   wish. Those buttons open Edit (web `?from=challenge`, `&wish=open`),
+   whose Save returns to the challenge. Home card shows "2 of 3 done".
+   Shared code and wording in `challenge.ts`. Notifying people is step 10.
 8. Larger text option (Normal / Large / Extra large) on app and website, on
    top of the phone's or browser's own size.
 9. Family sharing, view-only: invite relatives by email to view the album,
@@ -254,8 +261,8 @@ its own short plan, app and website together unless noted.
 10. Notify the people named: optional "Let them know" on a wish emails that
    person an invitation to see the item (uses step 9's email setup).
 
-Account deletion (when built) must also remove shares, wishes, extra photos
-and recordings.
+Account deletion (when built) must also remove shares, wishes, challenge
+picks, extra photos and recordings.
 
 ## Later: Phase 4 (billing)
 
