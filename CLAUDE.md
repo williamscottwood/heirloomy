@@ -47,6 +47,13 @@ their own voices. The site name and tagline live in
 - `duration_ms` integer, `position` integer (playback order), `created_at`
 - `speaker` text, optional (up to 80): who is telling it. The only column
   users may update (column grant + RLS). Search matches speaker names too.
+- `added_by` uuid (who recorded it; defaults to the caller) and
+  `transcript` text (up to 2000, family memories only). A row with
+  `added_by` <> `user_id` is a relative's "family memory" on the owner's
+  heirloom (file in the owner's folder, at most 10 per person per heirloom
+  by trigger). The owner deletes any; the relative their own. Shared code
+  in `memories.ts` (`ownerRecordings`, `familyMemories`,
+  `addFamilyMemories`).
 
 `entry_photos` (extra photos of an entry; the main one is `entries.image_path`)
 - `id`, `entry_id` (deleted with the entry), `user_id`, `image_path` (private
@@ -282,8 +289,13 @@ its own short plan, app and website together unless noted.
    view pages without Edit; Edit redirects back). Owner sees and removes
    members, cancels invites; members can leave. Wishes: per-wish "Let
    family see this wish" switch, off by default.
-9b. Relatives add their own recordings to a shared album's heirlooms
-   (decided 2026-12-08: plan next, after view-only sharing).
+9b. Done: family memories. On a shared heirloom, relatives tap "+ Add
+   your memory" (web `add-memory.tsx`, app `AddMemory.tsx`; "Who's
+   telling it?" filled in from the invite name), record, check each take's
+   words, Save. A "Family memories" section (told by, play, words, date)
+   shows on the view pages for everyone. The play button beside the story
+   (and on the grids) plays only the owner's takes. Memories stay if the
+   relative leaves the album.
 10. Notify the people named: optional "Let them know" on a wish emails that
    person an invitation to see the item (uses step 9's email setup).
 
