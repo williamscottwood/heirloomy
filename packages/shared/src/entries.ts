@@ -10,7 +10,7 @@ import {
   photoPath,
 } from "./constants";
 import type { Entry, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
-import type { EntrySort, ImportanceFilter } from "./importance";
+import { DEFAULT_SORT, type EntrySort, type ImportanceFilter } from "./importance";
 import { isValidImportance, validateDescription, validateNewEntry } from "./validation";
 
 /** A saved voice recording with a short-lived signed URL for playback. */
@@ -263,7 +263,8 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
  * `or`. Raw user input is safe here: the function never fails on odd syntax.
  *
  * `filter` keeps entries rated 5 and up, 8 and up, or not rated yet. Sorting
- * by importance puts unrated entries last, newest first within a rating.
+ * by importance (the default) puts unrated entries last, newest first within
+ * a rating.
  *
  * Throws an Error with a message that is safe to show the user.
  */
@@ -280,7 +281,7 @@ export async function listEntriesWithPhotos(
   } else if (options.filter === "unrated") {
     query = query.is("importance", null);
   }
-  if (options.sort === "importance") {
+  if ((options.sort ?? DEFAULT_SORT) === "importance") {
     query = query.order("importance", { ascending: false, nullsFirst: false });
   }
   const { data, error } = await query.order("created_at", { ascending: false });
@@ -291,6 +292,19 @@ export async function listEntriesWithPhotos(
   // so its result type also allows a single row.
   const rows: EntryRow[] = Array.isArray(data) ? data : data ? [data] : [];
   return withMedia(client, rows);
+}
+
+/**
+ * How many entries the user has saved in total (RLS limits it to their own),
+ * whatever search or filter is showing. Asks only for the count, no rows.
+ * Throws an Error with a message that is safe to show the user.
+ */
+export async function countEntries(client: AppSupabaseClient): Promise<number> {
+  const { count, error } = await client.from("entries").select("id", { count: "exact", head: true });
+  if (error) {
+    throw new Error(`Counting entries failed: ${error.message}`);
+  }
+  return count ?? 0;
 }
 
 /**

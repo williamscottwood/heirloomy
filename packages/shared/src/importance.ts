@@ -25,9 +25,12 @@ export function importanceFontSize(importance: number, smallest: number, largest
 export type EntrySort = "newest" | "importance";
 export type ImportanceFilter = "all" | "5" | "8" | "unrated";
 
+/** The album opens with the most important entries first. */
+export const DEFAULT_SORT: EntrySort = "importance";
+
 export const SORT_OPTIONS: { value: EntrySort; label: string }[] = [
-  { value: "newest", label: "Newest first" },
   { value: "importance", label: "Most important first" },
+  { value: "newest", label: "Newest first" },
 ];
 
 export const FILTER_OPTIONS: { value: ImportanceFilter; label: string }[] = [
@@ -37,9 +40,9 @@ export const FILTER_OPTIONS: { value: ImportanceFilter; label: string }[] = [
   { value: "unrated", label: "Not rated yet" },
 ];
 
-/** Reads a sort choice from a URL value; anything unknown means "newest". */
+/** Reads a sort choice from a URL value; anything unknown means the default. */
 export function parseSort(value: unknown): EntrySort {
-  return value === "importance" ? "importance" : "newest";
+  return value === "newest" || value === "importance" ? value : DEFAULT_SORT;
 }
 
 /** Reads a filter choice from a URL value; anything unknown means "all". */
