@@ -208,14 +208,17 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
     // Each entry looks like a print in an album, with its caption below.
     <li className="print flex flex-col gap-2">
       <div className="relative">
-        {entry.photoUrl ? (
-          // Plain <img>: signed URLs are short-lived and per-user, so Next's
-          // image optimizer would add config without any benefit yet.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={entry.photoUrl} alt={entry.description} className="print-photo aspect-square object-cover" />
-        ) : (
-          <div className="print-photo aspect-square" />
-        )}
+        {/* The photo opens the item's own page. */}
+        <Link href={`/entries/${entry.id}`} className="block hover:opacity-90" aria-label="Open this heirloom">
+          {entry.photoUrl ? (
+            // Plain <img>: signed URLs are short-lived and per-user, so Next's
+            // image optimizer would add config without any benefit yet.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={entry.photoUrl} alt={entry.description} className="print-photo aspect-square object-cover" />
+          ) : (
+            <div className="print-photo aspect-square" />
+          )}
+        </Link>
         {/* Importance: just the number, bigger and bolder the more it matters. */}
         <ImportanceNumber importance={entry.importance} className="absolute left-2 top-2" />
         {/* Plays this photo's recordings right here, without opening it. */}
@@ -226,7 +229,7 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm text-muted">{new Date(entry.created_at).toLocaleDateString()}</p>
           <Link href={`/entries/${entry.id}`} className="link text-sm">
-            Edit or delete
+            Open
           </Link>
         </div>
       </div>

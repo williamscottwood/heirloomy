@@ -65,7 +65,9 @@ export async function saveEntryEdits(
   }
   revalidatePath("/");
   revalidatePath(`/entries/${id}`);
-  redirect("/");
+  revalidatePath(`/entries/${id}/edit`);
+  // Back to the item's view page, which now shows the changes.
+  redirect(`/entries/${id}`);
 }
 
 export async function removeEntry(id: string, _prev: EntryFormState): Promise<EntryFormState> {
@@ -93,6 +95,7 @@ export async function removeRecording(
     return { message: error instanceof Error ? error.message : "Deleting failed. Try again." };
   }
   revalidatePath(`/entries/${entryId}`);
+  revalidatePath(`/entries/${entryId}/edit`);
   revalidatePath("/");
   return { message: null };
 }

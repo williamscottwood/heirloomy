@@ -1,0 +1,77 @@
+import { getEntryWithPhoto, nextRecordingPosition } from "@app/shared";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { getCurrentUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+import { AccountMenu } from "../../../account-menu";
+import { PageTitle, SiteFooter, SiteHeader } from "../../../album-header";
+import { Recordings } from "../../../recordings";
+
+import { EntryForm } from "../entry-form";
+
+/** Editing an entry: /entries/<id>/edit. Viewing it is /entries/<id>. */
+export default function EditEntryPage({ params }: PageProps<"/entries/[id]/edit">) {
+  return (
+    <>
+      <SiteHeader>
+        <Suspense fallback={null}>
+          <AccountMenu />
+        </Suspense>
+      </SiteHeader>
+      <main className="flex flex-1 flex-col items-center gap-4 px-6 py-6">
+        <PageTitle title="Edit entry" />
+        {/* params and the session cookie are request-time data, so they stream
+            in behind a boundary (required with Cache Components). */}
+        <Suspense fallback={<p className="text-muted">Loading...</p>}>
+          <EntryEditor params={params} />
+        </Suspense>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+async function EntryEditor({ params }: { params: PageProps<"/entries/[id]/edit">["params"] }) {
+  const { id } = await params;
+  await getCurrentUser();
+  const supabase = await createClient();
+  // RLS returns nothing for another user's entry, so it 404s like a missing one.
+  const entry = await getEntryWithPhoto(supabase, id);
+  if (!entry) {
+    notFound();
+  }
+
+  return (
+    <div className="flex flex-col gap-3 w-full max-w-2xl">
+      <Link href={`/entries/${entry.id}`} className="link self-start">
+        ← Back without saving
+      </Link>
+      {entry.photoUrl ? (
+        <div className="print">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[60vh]" />
+        </div>
+      ) : (
+        <div className="print">
+          <div className="print-photo h-64" />
+        </div>
+      )}
+      <EntryForm
+        id={entry.id}
+        userId={entry.user_id}
+        nextPosition={nextRecordingPosition(entry.recordings)}
+        description={entry.description}
+        recordingUrls={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
+        importance={entry.importance}
+      >
+        <p className="text-sm text-muted">
+          {new Date(entry.created_at).toLocaleString()} · {entry.source}
+        </p>
+        <Recordings recordings={entry.recordings} entryId={entry.id} />
+      </EntryForm>
+    </div>
+  );
+}

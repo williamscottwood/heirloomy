@@ -1,4 +1,4 @@
-import { getEntryWithPhoto, nextRecordingPosition } from "@app/shared";
+import { getEntryWithPhoto } from "@app/shared";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -7,11 +7,15 @@ import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { AccountMenu } from "../../account-menu";
-import { PageTitle, SiteFooter, SiteHeader } from "../../album-header";
+import { SiteFooter, SiteHeader } from "../../album-header";
+import { ImportanceNumber } from "../../importance-number";
+import { PlayAllButton } from "../../play-all-button";
 import { Recordings } from "../../recordings";
 
-import { EntryForm } from "./entry-form";
-
+/**
+ * One heirloom, read-only: /entries/<id>. A calm page to look and listen;
+ * changes happen on /entries/<id>/edit. Shows only what has been filled in.
+ */
 export default function EntryPage({ params }: PageProps<"/entries/[id]">) {
   return (
     <>
@@ -21,16 +25,10 @@ export default function EntryPage({ params }: PageProps<"/entries/[id]">) {
         </Suspense>
       </SiteHeader>
       <main className="flex flex-1 flex-col items-center gap-4 px-6 py-6">
-        <div className="w-full max-w-2xl">
-          <Link href="/" className="link">
-            ← Back to your heirlooms
-          </Link>
-        </div>
-        <PageTitle title="Edit entry" />
         {/* params and the session cookie are request-time data, so they stream
             in behind a boundary (required with Cache Components). */}
         <Suspense fallback={<p className="text-muted">Loading...</p>}>
-          <EntryEditor params={params} />
+          <EntryView params={params} />
         </Suspense>
       </main>
       <SiteFooter />
@@ -38,7 +36,7 @@ export default function EntryPage({ params }: PageProps<"/entries/[id]">) {
   );
 }
 
-async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["params"] }) {
+async function EntryView({ params }: { params: PageProps<"/entries/[id]">["params"] }) {
   const { id } = await params;
   await getCurrentUser();
   const supabase = await createClient();
@@ -47,32 +45,59 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
   if (!entry) {
     notFound();
   }
+  const recordingUrls = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
+  const count = entry.recordings.length;
 
   return (
-    <div className="flex flex-col gap-3 w-full max-w-2xl">
-      {entry.photoUrl ? (
-        <div className="print">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[60vh]" />
-        </div>
-      ) : (
-        <div className="print">
+    <article className="flex flex-col gap-4 w-full max-w-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/" className="link">
+          ← Back to your heirlooms
+        </Link>
+        <Link href={`/entries/${entry.id}/edit`} className="btn">
+          <PencilIcon />
+          Edit
+        </Link>
+      </div>
+
+      <div className="print relative">
+        {entry.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[65vh]" />
+        ) : (
           <div className="print-photo h-64" />
-        </div>
+        )}
+        <ImportanceNumber importance={entry.importance} className="absolute left-5 top-5" />
+      </div>
+
+      <div className="flex items-start gap-4">
+        <p className="flex-1 font-serif text-xl leading-relaxed whitespace-pre-line">{entry.description}</p>
+        <PlayAllButton sources={recordingUrls} />
+      </div>
+
+      <p className="text-sm text-muted">Added {new Date(entry.created_at).toLocaleDateString()}</p>
+
+      {/* The separate players stay tucked away until asked for. */}
+      {count > 0 && (
+        <details className="group">
+          <summary className="link w-fit cursor-pointer list-none">
+            <span className="group-open:hidden">Show {count === 1 ? "the recording" : `recordings (${count})`}</span>
+            <span className="hidden group-open:inline">Hide {count === 1 ? "the recording" : "recordings"}</span>
+          </summary>
+          <div className="pt-3">
+            <Recordings recordings={entry.recordings} />
+          </div>
+        </details>
       )}
-      <EntryForm
-        id={entry.id}
-        userId={entry.user_id}
-        nextPosition={nextRecordingPosition(entry.recordings)}
-        description={entry.description}
-        recordingUrls={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
-        importance={entry.importance}
-      >
-        <p className="text-sm text-muted">
-          {new Date(entry.created_at).toLocaleString()} · {entry.source}
-        </p>
-        <Recordings recordings={entry.recordings} entryId={entry.id} />
-      </EntryForm>
-    </div>
+    </article>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16v4z" strokeLinejoin="round" />
+      <path d="M13.5 6.5l4 4" />
+    </svg>
   );
 }
