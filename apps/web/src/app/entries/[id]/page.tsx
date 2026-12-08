@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { AccountMenu } from "../../account-menu";
+import { EntryDetailsList } from "../../entry-details-list";
 import { SiteFooter, SiteHeader } from "../../album-header";
 import { ImportanceNumber } from "../../importance-number";
 import { PlayAllButton } from "../../play-all-button";
@@ -60,10 +61,12 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
         </Link>
       </div>
 
+      {entry.title && <h1 className="font-serif text-3xl font-semibold leading-tight">{entry.title}</h1>}
+
       <div className="print relative">
         {entry.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[65vh]" />
+          <img src={entry.photoUrl} alt={entry.title ?? entry.description} className="print-photo max-h-[65vh]" />
         ) : (
           <div className="print-photo h-64" />
         )}
@@ -74,6 +77,8 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
         <p className="flex-1 font-serif text-xl leading-relaxed whitespace-pre-line">{entry.description}</p>
         <PlayAllButton sources={recordingUrls} />
       </div>
+
+      <EntryDetailsList info={entry} />
 
       <p className="text-sm text-muted">Added {new Date(entry.created_at).toLocaleDateString()}</p>
 

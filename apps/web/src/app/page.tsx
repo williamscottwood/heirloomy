@@ -214,7 +214,7 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
             // Plain <img>: signed URLs are short-lived and per-user, so Next's
             // image optimizer would add config without any benefit yet.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={entry.photoUrl} alt={entry.description} className="print-photo aspect-square object-cover" />
+            <img src={entry.photoUrl} alt={entry.title ?? entry.description} className="print-photo aspect-square object-cover" />
           ) : (
             <div className="print-photo aspect-square" />
           )}
@@ -225,6 +225,7 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
         <PlayAllButton sources={recordingUrls} small className="absolute right-2 bottom-2" />
       </div>
       <div className="flex flex-col gap-2 px-1">
+        {entry.title && <h3 className="font-serif text-xl font-semibold leading-snug">{entry.title}</h3>}
         <SeeMoreText text={entry.description} className="font-serif text-lg leading-snug" />
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm text-muted">{new Date(entry.created_at).toLocaleDateString()}</p>

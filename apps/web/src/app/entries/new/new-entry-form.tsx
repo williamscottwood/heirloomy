@@ -1,11 +1,12 @@
 "use client";
 
-import { MAX_DESCRIPTION_LENGTH, createEntry } from "@app/shared";
+import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, createEntry, type EntryInfo } from "@app/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { createClient } from "@/lib/supabase/client";
 
+import { DetailsFields, TitleField } from "../../entry-info-fields";
 import { ImportanceSlider } from "../../importance-slider";
 import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
@@ -35,6 +36,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
   const [preparing, setPreparing] = useState(false);
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
+  const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -78,6 +80,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
           // Any take means some of the description came from voice.
           source: recorder.takes.length > 0 ? "voice" : "typed",
           importance,
+          info,
           takes: recorder.takes,
         });
       } catch (error) {
@@ -135,6 +138,8 @@ export function NewEntryForm({ userId }: { userId: string }) {
 
       <ImportanceSlider value={importance} onChange={setImportance} disabled={busy} />
 
+      <TitleField info={info} onChange={setInfo} disabled={busy} />
+
       <div className="flex items-start gap-3">
         <textarea
           aria-label="Description"
@@ -151,6 +156,8 @@ export function NewEntryForm({ userId }: { userId: string }) {
       </div>
 
       <VoiceControls recorder={recorder} disabled={saving || preparing} firstLabel="Record description" />
+
+      <DetailsFields info={info} onChange={setInfo} disabled={busy} />
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <button type="submit" disabled={!canSave} className="btn flex-1">

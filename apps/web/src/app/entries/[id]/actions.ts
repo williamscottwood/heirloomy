@@ -1,6 +1,14 @@
 "use server";
 
-import { addRecordings, deleteEntry, deleteRecording, isValidImportance, updateEntryDetails, type NewRecording } from "@app/shared";
+import {
+  addRecordings,
+  deleteEntry,
+  deleteRecording,
+  isValidImportance,
+  parseEntryInfo,
+  updateEntryDetails,
+  type NewRecording,
+} from "@app/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -37,15 +45,14 @@ function parseRecordings(value: unknown, folder: string): NewRecording[] | null 
 }
 
 /**
- * Saves the description and importance, and links any new recordings, which the browser has
+ * Saves the description, importance, title and details, and links any new recordings, which the browser has
  * already uploaded to the user's own folder (RLS checks that too). The
  * description goes first: if linking then fails, the browser removes the
  * uploads and Save can simply be pressed again.
  */
 export async function saveEntryEdits(
   id: string,
-  description: string,
-  importance: unknown,
+  edits: { description: unknown; importance: unknown; info: unknown },
   newRecordings: unknown,
 ): Promise<EntryFormState> {
   const user = await getCurrentUser();
@@ -55,10 +62,16 @@ export async function saveEntryEdits(
   }
   const supabase = await createClient();
   try {
+    // Everything from the browser is checked here; lengths are checked by updateEntryDetails.
+    const { description, importance } = edits ?? {};
+    const info = parseEntryInfo(edits?.info);
+    if (typeof description !== "string" || !info) {
+      throw new Error("That couldn't be saved. Refresh the page and try again.");
+    }
     if (!isValidImportance(importance)) {
       throw new Error("Choose an importance from 1 to 10.");
     }
-    await updateEntryDetails(supabase, id, { description, importance });
+    await updateEntryDetails(supabase, id, { description, importance, ...info });
     await addRecordings(supabase, id, recordings);
   } catch (error) {
     return { message: error instanceof Error ? error.message : "Saving failed. Try again." };

@@ -1,10 +1,18 @@
 "use client";
 
-import { MAX_DESCRIPTION_LENGTH, removeUploadedTakes, uploadTakes, type NewRecording } from "@app/shared";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  cleanEntryInfo,
+  removeUploadedTakes,
+  uploadTakes,
+  type EntryInfo,
+  type NewRecording,
+} from "@app/shared";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 
 import { createClient } from "@/lib/supabase/client";
 
+import { DetailsFields, TitleField } from "../../entry-info-fields";
 import { ImportanceSlider } from "../../importance-slider";
 import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
@@ -19,6 +27,7 @@ export function EntryForm({
   userId,
   description: savedDescription,
   importance: savedImportance,
+  info: savedInfo,
   recordingUrls,
   nextPosition,
   children,
@@ -27,6 +36,8 @@ export function EntryForm({
   userId: string;
   description: string;
   importance: number | null;
+  /** Title and details as saved. */
+  info: EntryInfo;
   /** Signed URLs of the entry's recordings, in order; empty for typed entries. */
   recordingUrls: string[];
   /** Position for the first new recording, after the existing ones. */
@@ -36,6 +47,7 @@ export function EntryForm({
 }) {
   const [description, setDescription] = useState(savedDescription);
   const [importance, setImportance] = useState(savedImportance);
+  const [info, setInfo] = useState<EntryInfo>(savedInfo);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const [deleteState, deleteAction, deleting] = useActionState(removeEntry.bind(null, id), initialState);
@@ -65,8 +77,8 @@ export function EntryForm({
         setMessage(error instanceof Error ? error.message : "Saving the recordings failed. Try again.");
         return;
       }
-      // Redirects to the album when everything is saved.
-      const result = await saveEntryEdits(id, description, importance, uploaded);
+      // Redirects to the view page when everything is saved.
+      const result = await saveEntryEdits(id, { description, importance, info }, uploaded);
       if (result.message) {
         await removeUploadedTakes(supabase, uploaded);
         setMessage(result.message);
@@ -75,7 +87,10 @@ export function EntryForm({
   }
 
   const changed =
-    description.trim() !== savedDescription || importance !== savedImportance || recorder.takes.length > 0;
+    description.trim() !== savedDescription ||
+    importance !== savedImportance ||
+    JSON.stringify(cleanEntryInfo(info)) !== JSON.stringify(cleanEntryInfo(savedInfo)) ||
+    recorder.takes.length > 0;
 
   return (
     <div className="flex flex-col gap-3 w-full">
@@ -89,6 +104,7 @@ export function EntryForm({
         }}
         className="flex flex-col gap-3"
       >
+        <TitleField info={info} onChange={setInfo} disabled={busy} />
         <div className="flex items-start gap-3">
           <textarea
             name="description"
@@ -113,6 +129,8 @@ export function EntryForm({
           disabled={saving || deleting}
           firstLabel={recordingUrls.length > 0 ? "Add a recording" : "Record description"}
         />
+
+        <DetailsFields info={info} onChange={setInfo} disabled={busy} />
 
         <button type="submit" disabled={busy || !changed || !description.trim()} className="btn">
           {saving ? "Saving..." : "Save"}
