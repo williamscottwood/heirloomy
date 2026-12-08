@@ -1,5 +1,6 @@
 import {
   addExtraPhotos,
+  addFamilyMemories,
   addTakesToEntry,
   cancelInvite,
   countEntries,
@@ -120,6 +121,26 @@ export async function saveEntry(params: {
     takes: toTakes(params.clips),
     extraPhotos,
     wish: params.wish,
+  });
+}
+
+/**
+ * Saves a relative's memories on an heirloom of an album shared with them:
+ * each clip with its (checked) words, in the owner's folder. Throws an Error
+ * with a message that is safe to show the user.
+ */
+export function saveFamilyMemories(params: {
+  ownerId: string;
+  entryId: string;
+  clips: RecordedClip[];
+  texts: string[];
+  firstPosition: number;
+}): Promise<void> {
+  return addFamilyMemories(supabase, {
+    ownerId: params.ownerId,
+    entryId: params.entryId,
+    firstPosition: params.firstPosition,
+    memories: toTakes(params.clips).map((take, index) => ({ ...take, transcript: params.texts[index] ?? "" })),
   });
 }
 

@@ -3,7 +3,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-au
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { AppButton, AppText, COLORS, inputStyle } from "./ui";
+import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "./ui";
 
 function formatDuration(ms: number): string {
   const totalSeconds = Math.round(ms / 1000);
@@ -20,8 +20,14 @@ export function RecordingsPlayer({
   onDelete,
   onRename,
   disabled,
+  heading,
+  canDelete = () => true,
 }: {
   recordings: RecordingWithUrl[];
+  /** Text above the list; "Voice recording(s)" by default. */
+  heading?: string;
+  /** With onDelete: which recordings get a Delete button (all by default). */
+  canDelete?: (recording: RecordingWithUrl) => boolean;
   /** When given, each recording gets a Delete button (the screen confirms first). */
   onDelete?: (recording: RecordingWithUrl) => void;
   /** When given, who told each recording can be changed (saved straight away). */
@@ -69,7 +75,9 @@ export function RecordingsPlayer({
 
   return (
     <View style={styles.list}>
-      <AppText>{recordings.length === 1 ? "Voice recording" : "Voice recordings"}</AppText>
+      <AppText serif={!!heading} style={heading ? styles.heading : undefined} accessibilityRole={heading ? "header" : undefined}>
+        {heading ?? (recordings.length === 1 ? "Voice recording" : "Voice recordings")}
+      </AppText>
       {recordings.map((recording, index) => {
         const isPlaying = playingId === recording.id;
         const label = recordings.length === 1 ? "" : ` ${index + 1}`;
@@ -79,6 +87,15 @@ export function RecordingsPlayer({
             <SpeakerName recording={recording} onRename={onRename} disabled={disabled} />
           ) : (
             !!recording.speaker && <AppText serif>Told by {recording.speaker}</AppText>
+          )}
+          {/* A family memory's words (the owner's are in the description). */}
+          {!!recording.transcript && (
+            <AppText serif muted style={styles.transcript}>
+              {recording.transcript}
+            </AppText>
+          )}
+          {!!recording.transcript && (
+            <AppText muted>Added {new Date(recording.created_at).toLocaleDateString()}</AppText>
           )}
           <View style={styles.row}>
             <View style={styles.button}>
@@ -90,7 +107,7 @@ export function RecordingsPlayer({
               />
             </View>
             <AppText muted>{formatDuration(recording.duration_ms)}</AppText>
-            {onDelete && (
+            {onDelete && canDelete(recording) && (
               <AppButton
                 title="Delete"
                 color={COLORS.danger}
@@ -184,6 +201,8 @@ function SpeakerName({
 }
 
 const styles = StyleSheet.create({
+  heading: { fontSize: FONT_SIZE.title, fontWeight: "600" },
+  transcript: { fontStyle: "italic" },
   list: { gap: 8 },
   item: { gap: 4 },
   speakerRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 4 },

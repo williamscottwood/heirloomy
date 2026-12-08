@@ -1,12 +1,15 @@
+import { ownerRecordings } from "@app/shared";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { AddMemory } from "../../../../AddMemory";
 import { useSession } from "../../../../ctx";
 import { EntryDetailsList } from "../../../../EntryDetailsList";
+import { FamilyMemories } from "../../../../FamilyMemories";
 import { WishBox } from "../../../../WishBox";
 import { ImportanceNumber } from "../../../../ImportanceNumber";
-import { getEntry, type EntryWithPhoto } from "../../../../lib/entries";
+import { familyAlbums, getEntry, type EntryWithPhoto } from "../../../../lib/entries";
 import { PhotoGallery } from "../../../../PhotoGallery";
 import { PlayAllButton } from "../../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../../RecordingsPlayer";
@@ -27,6 +30,25 @@ export default function EntryScreen() {
   // Someone else's entry is only readable through a shared family album:
   // view-only, so no Edit. Unknown until loaded.
   const mine = !entry || entry.user_id === session?.user.id;
+  // Bumped to reload after a family memory is added or deleted.
+  const [reloads, setReloads] = useState(0);
+  const reload = () => setReloads((n) => n + 1);
+  // A relative's name as the owner knows them, for "Who's telling it?".
+  const [memberName, setMemberName] = useState<string | null>(null);
+  const ownerId = entry?.user_id;
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (!ownerId || !userId || ownerId === userId) return;
+    let cancelled = false;
+    familyAlbums(userId)
+      .then((albums) => {
+        if (!cancelled) setMemberName(albums.find((album) => album.ownerId === ownerId)?.memberName ?? null);
+      })
+      .catch(() => undefined); // only a convenience
+    return () => {
+      cancelled = true;
+    };
+  }, [ownerId, userId]);
 
   // Reloads whenever the screen comes into view, e.g. back from Edit after
   // saving. This also refreshes the signed URLs, which expire.
@@ -48,10 +70,12 @@ export default function EntryScreen() {
       return () => {
         cancelled = true;
       };
-    }, [id]),
+    }, [id, reloads]),
   );
 
-  const count = entry?.recordings.length ?? 0;
+  // The owner's own telling; relatives' memories have their own section.
+  const ownTakes = entry ? ownerRecordings(entry) : [];
+  const count = ownTakes.length;
   const openEdit = () => router.push({ pathname: "/entry/[id]/edit", params: { id } });
 
   return (
@@ -103,7 +127,7 @@ export default function EntryScreen() {
                 <AppText serif style={[styles.flex, styles.description]}>
                   {entry.description}
                 </AppText>
-                <PlayAllButton sources={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))} />
+                <PlayAllButton sources={ownTakes.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))} />
               </View>
 
               <EntryDetailsList info={entry} />
@@ -131,7 +155,18 @@ export default function EntryScreen() {
                   </AppText>
                 </Pressable>
               )}
-              {showRecordings && <RecordingsPlayer recordings={entry.recordings} />}
+              {showRecordings && <RecordingsPlayer recordings={ownTakes} />}
+
+              <FamilyMemories entry={entry} userId={userId} onChanged={reload} />
+              {!mine && (
+                <AddMemory
+                  entryId={entry.id}
+                  ownerId={entry.user_id}
+                  firstPosition={entry.recordings.reduce((max, r) => Math.max(max, r.position + 1), 0)}
+                  defaultSpeaker={memberName}
+                  onSaved={reload}
+                />
+              )}
 
               {/* Easy to find, as well as the Edit link at the top right. */}
               {mine && <AppButton title="Edit" onPress={openEdit} />}

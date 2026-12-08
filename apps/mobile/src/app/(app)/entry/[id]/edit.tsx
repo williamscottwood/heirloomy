@@ -1,4 +1,5 @@
 import {
+  ownerRecordings,
   EMPTY_ENTRY_INFO,
   MAX_DESCRIPTION_LENGTH,
   cleanCaption,
@@ -305,7 +306,7 @@ export default function EditEntryScreen() {
               />
               <PlayAllButton
                 sources={[
-                  ...entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : [])),
+                  ...ownerRecordings(entry).flatMap((r) => (r.audioUrl ? [r.audioUrl] : [])),
                   ...voice.clips.map((clip) => clip.uri),
                 ]}
                 disabled={working}

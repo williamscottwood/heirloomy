@@ -1,3 +1,4 @@
+import { ownerRecordings } from "@app/shared";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { ImportanceNumber } from "./ImportanceNumber";
@@ -19,7 +20,8 @@ export function EntryTile({
   width: number;
   onPress: () => void;
 }) {
-  const sources = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
+  // The owner's own telling; relatives' memories are on the item's screen.
+  const sources = ownerRecordings(entry).flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
   return (
     <Pressable
       onPress={onPress}
