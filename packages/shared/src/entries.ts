@@ -12,6 +12,7 @@ import {
 import { cleanEntryInfo, validateEntryInfo } from "./entry-info";
 import { addExtraPhotos, type ExtraPhotoWithUrl, type NewExtraPhoto } from "./photos";
 import { cleanSpeaker, validateSpeaker } from "./speakers";
+import { saveWish, type Wish } from "./wishes";
 import type { Entry, EntryInfo, EntryPhoto, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
 import { DEFAULT_SORT, type EntrySort, type ImportanceFilter } from "./importance";
 import { isValidImportance, validateDescription, validateNewEntry } from "./validation";
@@ -30,11 +31,19 @@ export type EntryWithPhoto = Entry & {
   photoUrl: string | null;
   recordings: RecordingWithUrl[];
   extraPhotos: ExtraPhotoWithUrl[];
+  /** The keepsake wish; only loaded for a single entry (null in lists). */
+  wish: Wish | null;
 };
 
 type RecordingRow = Omit<RecordingWithUrl, "audioUrl">;
 type ExtraPhotoRow = Omit<ExtraPhotoWithUrl, "url">;
-type EntryRow = Entry & { entry_recordings: RecordingRow[] | null; entry_photos?: ExtraPhotoRow[] | null };
+// A one-to-one embed (entry_wishes.entry_id is its primary key) comes back
+// as one object or null; an array is accepted too, to be safe.
+type EntryRow = Entry & {
+  entry_recordings: RecordingRow[] | null;
+  entry_photos?: ExtraPhotoRow[] | null;
+  entry_wishes?: Wish | Wish[] | null;
+};
 
 // The entry's columns plus its recordings, fetched in the same request
 // (PostgREST follows the entry_recordings.entry_id foreign key).
@@ -70,7 +79,7 @@ async function withMedia(client: AppSupabaseClient, rows: EntryRow[]): Promise<E
     signPaths(client, PHOTO_BUCKET, [...rows.map((row) => row.image_path), ...extraPaths]),
     signPaths(client, AUDIO_BUCKET, recordingPaths),
   ]);
-  return rows.map(({ entry_recordings, entry_photos, ...entry }) => ({
+  return rows.map(({ entry_recordings, entry_photos, entry_wishes, ...entry }) => ({
     ...entry,
     photoUrl: photoUrls.get(entry.image_path) ?? null,
     recordings: [...(entry_recordings ?? [])]
@@ -79,6 +88,7 @@ async function withMedia(client: AppSupabaseClient, rows: EntryRow[]): Promise<E
     extraPhotos: [...(entry_photos ?? [])]
       .sort((a, b) => a.position - b.position)
       .map((photo) => ({ ...photo, url: photoUrls.get(photo.image_path) ?? null })),
+    wish: (Array.isArray(entry_wishes) ? entry_wishes[0] : entry_wishes) ?? null,
   }));
 }
 
@@ -93,7 +103,7 @@ export async function getEntryWithPhoto(
 ): Promise<EntryWithPhoto | null> {
   const { data, error } = await client
     .from("entries")
-    .select(`${ENTRY_SELECT}, entry_photos(id, image_path, caption, position)`)
+    .select(`${ENTRY_SELECT}, entry_photos(id, image_path, caption, position), entry_wishes(action, recipient, note)`)
     .eq("id", id)
     .maybeSingle();
   if (error) {
@@ -391,6 +401,8 @@ export async function createEntry(
     takes: NewTake[];
     /** Extra photos (already shrunk JPEGs), shown under the main one. */
     extraPhotos?: NewExtraPhoto[];
+    /** A keepsake wish, if one was set. */
+    wish?: Wish | null;
   },
 ): Promise<string> {
   const path = photoPath(params.userId, newPhotoFilename());
@@ -421,6 +433,9 @@ export async function createEntry(
 
   let extraPaths: string[] = [];
   try {
+    if (params.wish) {
+      await saveWish(client, saved.id, params.wish);
+    }
     extraPaths = await addExtraPhotos(client, {
       userId: params.userId,
       entryId: saved.id,
