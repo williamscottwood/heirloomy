@@ -8,7 +8,8 @@ export default function AppLayout() {
       {/* The home screen adds its own Sign out link (see index.tsx). */}
       <Stack.Screen name="index" options={{ title: "Heirloomy" }} />
       <Stack.Screen name="new-entry" options={{ title: "New entry" }} />
-      <Stack.Screen name="entry/[id]" options={{ title: "Entry" }} />
+      <Stack.Screen name="entry/[id]/index" options={{ title: "Heirloom" }} />
+      <Stack.Screen name="entry/[id]/edit" options={{ title: "Edit entry" }} />
     </Stack>
   );
 }

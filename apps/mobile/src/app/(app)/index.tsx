@@ -208,7 +208,7 @@ function EntryTile({
       onPress={onPress}
       style={({ pressed }) => [styles.tile, { width }, pressed && styles.tilePressed]}
       accessibilityRole="button"
-      accessibilityHint="Opens the entry to edit or delete it"
+      accessibilityHint="Opens this heirloom"
     >
       <View>
         {entry.photoUrl ? (

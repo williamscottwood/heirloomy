@@ -14,8 +14,8 @@ import {
   View,
 } from "react-native";
 
-import { ImportanceSlider } from "../../../ImportanceSlider";
-import { useSession } from "../../../ctx";
+import { ImportanceSlider } from "../../../../ImportanceSlider";
+import { useSession } from "../../../../ctx";
 import {
   addClipsToEntry,
   getEntry,
@@ -23,14 +23,15 @@ import {
   removeRecording,
   updateEntry,
   type EntryWithPhoto,
-} from "../../../lib/entries";
-import { PlayAllButton } from "../../../PlayAllButton";
-import { RecordingsPlayer } from "../../../RecordingsPlayer";
-import { AppButton, AppText, COLORS, inputStyle } from "../../../ui";
-import { appendTranscript, useVoiceTakes } from "../../../useVoiceTakes";
-import { VoiceControls } from "../../../VoiceControls";
+} from "../../../../lib/entries";
+import { PlayAllButton } from "../../../../PlayAllButton";
+import { RecordingsPlayer } from "../../../../RecordingsPlayer";
+import { AppButton, AppText, COLORS, inputStyle } from "../../../../ui";
+import { appendTranscript, useVoiceTakes } from "../../../../useVoiceTakes";
+import { VoiceControls } from "../../../../VoiceControls";
 
-export default function EntryScreen() {
+/** Editing an entry. Viewing it is the screen next door (index.tsx). */
+export default function EditEntryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [entry, setEntry] = useState<EntryWithPhoto | null>(null);
@@ -97,6 +98,7 @@ export default function EntryScreen() {
       // New takes play after the ones already saved.
       const firstPosition = nextRecordingPosition(entry.recordings);
       await addClipsToEntry({ userId: session.user.id, entryId: id, clips: voice.clips, firstPosition });
+      // Back to the view screen, which reloads to show the changes.
       router.back();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
@@ -110,7 +112,8 @@ export default function EntryScreen() {
     setMessage(null);
     try {
       await removeEntry(id);
-      router.back();
+      // Straight back to the album: the view screen behind this one is gone.
+      router.dismissTo("/");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
       setBusy(false);
