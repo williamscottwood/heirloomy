@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AppText, COLORS, FONT_SIZE } from "./ui";
 
 /**
- * A label and a row of large tap buttons, one of which is chosen (filled).
- * Used for Sort and Show on the home screen.
+ * A label and a row of compact tap buttons, one of which is chosen (filled).
+ * Used for Sort and Show on the home screen. Buttons show the `short`
+ * wording so the row fits on one line; screen readers hear the full label.
  */
 export function ChoiceRow<T extends string>({
   label,
@@ -13,7 +14,7 @@ export function ChoiceRow<T extends string>({
   onChange,
 }: {
   label: string;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; short: string }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -29,10 +30,12 @@ export function ChoiceRow<T extends string>({
             key={option.value}
             onPress={() => onChange(option.value)}
             accessibilityRole="radio"
+            accessibilityLabel={option.label}
             accessibilityState={{ checked: chosen }}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={({ pressed }) => [styles.chip, chosen && styles.chipChosen, pressed && styles.pressed]}
           >
-            <Text style={[styles.chipText, chosen && styles.chipTextChosen]}>{option.label}</Text>
+            <Text style={[styles.chipText, chosen && styles.chipTextChosen]}>{option.short}</Text>
           </Pressable>
         );
       })}
@@ -41,13 +44,14 @@ export function ChoiceRow<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  // Wrap stays only as a fallback for very large phone text sizes.
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
-  label: { minWidth: 48 },
+  label: { minWidth: 44 },
   chip: {
-    minHeight: 44,
+    minHeight: 38,
     justifyContent: "center",
     paddingHorizontal: 12,
-    borderRadius: 22,
+    borderRadius: 19,
     borderWidth: 2,
     borderColor: COLORS.accent,
     backgroundColor: COLORS.print,

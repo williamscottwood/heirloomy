@@ -128,26 +128,24 @@ export default function Home() {
           <ThreeForFree />
           <AppButton title="+ New entry" onPress={() => router.push("/new-entry")} />
 
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search descriptions"
-            value={searchText}
-            onChangeText={setSearchText}
-            onSubmitEditing={runSearch}
-            returnKeyType="search"
-            autoCapitalize="none"
-            autoCorrect={false}
-            accessibilityLabel="Search descriptions"
-          />
-          <View style={styles.searchButtons}>
-            <View style={styles.flex}>
+          {/* Search box and one button on a single line. The button is Clear
+              once a search is showing and the box hasn't changed since. */}
+          <View style={styles.searchRow}>
+            <TextInput
+              style={[styles.searchInput, styles.flex]}
+              placeholder="Search"
+              value={searchText}
+              onChangeText={setSearchText}
+              onSubmitEditing={runSearch}
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel="Search descriptions"
+            />
+            {activeSearch && searchText.trim() === activeSearch ? (
+              <AppButton title="Clear" color={COLORS.secondary} onPress={clearSearch} />
+            ) : (
               <AppButton title="Search" onPress={runSearch} disabled={!searchText.trim()} />
-            </View>
-            {/* !! because a bare "" here would crash React Native. */}
-            {!!(activeSearch || searchText) && (
-              <View style={styles.flex}>
-                <AppButton title="Clear" color={COLORS.secondary} onPress={clearSearch} />
-              </View>
             )}
           </View>
           <ChoiceRow label="Sort" options={SORT_OPTIONS} value={sort} onChange={setSort} />
@@ -233,8 +231,8 @@ const styles = StyleSheet.create({
   count: { fontSize: 24, fontWeight: "600" },
   countNumber: { fontSize: 36, fontWeight: "700", color: COLORS.accent },
   flex: { flex: 1 },
-  searchInput: { ...inputStyle, marginTop: 4 },
-  searchButtons: { flexDirection: "row", gap: 8 },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  searchInput: { ...inputStyle, paddingVertical: 10 },
   signOutLink: {
     fontSize: FONT_SIZE.small,
     color: COLORS.accent,

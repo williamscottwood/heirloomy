@@ -28,16 +28,17 @@ export type ImportanceFilter = "all" | "5" | "8" | "unrated";
 /** The album opens with the most important entries first. */
 export const DEFAULT_SORT: EntrySort = "importance";
 
-export const SORT_OPTIONS: { value: EntrySort; label: string }[] = [
-  { value: "importance", label: "Most important first" },
-  { value: "newest", label: "Newest first" },
+/** `short` fits a phone's narrow row of buttons; `label` is the full wording. */
+export const SORT_OPTIONS: { value: EntrySort; label: string; short: string }[] = [
+  { value: "importance", label: "Most important first", short: "Important" },
+  { value: "newest", label: "Newest first", short: "Newest" },
 ];
 
-export const FILTER_OPTIONS: { value: ImportanceFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "5", label: "5 and up" },
-  { value: "8", label: "8 and up (treasures)" },
-  { value: "unrated", label: "Not rated yet" },
+export const FILTER_OPTIONS: { value: ImportanceFilter; label: string; short: string }[] = [
+  { value: "all", label: "All", short: "All" },
+  { value: "5", label: "5 and up", short: "5+" },
+  { value: "8", label: "8 and up (treasures)", short: "8+" },
+  { value: "unrated", label: "Not rated yet", short: "Unrated" },
 ];
 
 /** Reads a sort choice from a URL value; anything unknown means the default. */
