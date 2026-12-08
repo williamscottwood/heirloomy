@@ -5,9 +5,11 @@ import {
   cleanEntryInfo,
   nextPhotoPosition,
   nextRecordingPosition,
+  sameWish,
   type EntryInfo,
   type ExtraPhotoWithUrl,
   type RecordingWithUrl,
+  type Wish,
 } from "@app/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -36,6 +38,7 @@ import {
   removeExtraPhoto,
   removeRecording,
   renameRecording,
+  saveEntryWish,
   savePhotoCaptions,
   updateEntry,
   type EntryWithPhoto,
@@ -45,6 +48,7 @@ import { RecordingsPlayer } from "../../../../RecordingsPlayer";
 import { AppButton, AppText, COLORS, inputStyle } from "../../../../ui";
 import { appendTranscript, useVoiceTakes } from "../../../../useVoiceTakes";
 import { VoiceControls } from "../../../../VoiceControls";
+import { WishFields } from "../../../../WishFields";
 
 /** Editing an entry. Viewing it is the screen next door (index.tsx). */
 export default function EditEntryScreen() {
@@ -56,6 +60,7 @@ export default function EditEntryScreen() {
   const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [wish, setWish] = useState<Wish | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -89,6 +94,7 @@ export default function EditEntryScreen() {
         setDescription(loaded?.description ?? "");
         setImportance(loaded?.importance ?? null);
         if (loaded) setInfo(infoOf(loaded));
+        if (loaded) setWish(loaded.wish);
         if (!loaded) setMessage("That entry no longer exists.");
       })
       .catch((error: unknown) => {
@@ -115,6 +121,10 @@ export default function EditEntryScreen() {
         const cleaned = cleanEntryInfo(info);
         await updateEntry(id, { description, importance, ...cleaned });
         setEntry({ ...entry, description: description.trim(), importance, ...cleaned });
+      }
+      if (!sameWish(wish, entry.wish)) {
+        await saveEntryWish(id, wish);
+        setEntry((current) => current && { ...current, wish });
       }
       // Extra photos next. Once added they're saved, so they leave the
       // screen's list: tapping Save again after a later failure won't add
@@ -242,6 +252,7 @@ export default function EditEntryScreen() {
   const changed =
     (!!entry && (detailsChanged(entry) || captionChanges(entry.extraPhotos).length > 0)) ||
     pendingPhotos.length > 0 ||
+    (!!entry && !sameWish(wish, entry.wish)) ||
     voice.clips.length > 0;
   const canSave = changed && description.trim().length > 0 && !working;
 
@@ -296,6 +307,8 @@ export default function EditEntryScreen() {
             <VoiceControls voice={voice} disabled={busy} firstLabel="Add a recording" />
             {/* key: starts open when the loaded entry already has details. */}
             <DetailsFields key={entry.id} info={info} onChange={setInfo} disabled={working} />
+            {/* key: starts open when the loaded entry already has a wish. */}
+            <WishFields key={`wish-${entry.id}`} wish={wish} onChange={setWish} disabled={working} />
             <ExtraPhotosEditor
               saved={entry.extraPhotos}
               captions={captions}

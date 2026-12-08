@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EntryDetailsList } from "../../../../EntryDetailsList";
+import { WishBox } from "../../../../WishBox";
 import { ImportanceNumber } from "../../../../ImportanceNumber";
 import { getEntry, type EntryWithPhoto } from "../../../../lib/entries";
 import { PhotoGallery } from "../../../../PhotoGallery";
@@ -99,6 +100,8 @@ export default function EntryScreen() {
               </View>
 
               <EntryDetailsList info={entry} />
+
+              <WishBox wish={entry.wish} />
 
               <AppText muted>Added {new Date(entry.created_at).toLocaleDateString()}</AppText>
 

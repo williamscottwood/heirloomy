@@ -9,6 +9,7 @@ import {
   getEntryWithPhoto,
   listEntriesWithPhotos,
   listSpeakers,
+  saveWish,
   setRecordingSpeaker,
   updateEntryDetails,
   updatePhotoCaptions,
@@ -18,6 +19,7 @@ import {
   type EntrySource,
   type EntryWithPhoto,
   type ImportanceFilter,
+  type Wish,
   type NewTake,
 } from "@app/shared";
 import { File } from "expo-file-system";
@@ -84,6 +86,7 @@ export async function saveEntry(params: {
   info: EntryInfo;
   clips: RecordedClip[];
   extraPhotos: PickedPhoto[];
+  wish: Wish | null;
 }): Promise<void> {
   // Check the text before the slow photo conversion.
   const invalid = validateDescription(params.description);
@@ -102,6 +105,7 @@ export async function saveEntry(params: {
     info: params.info,
     takes: toTakes(params.clips),
     extraPhotos,
+    wish: params.wish,
   });
 }
 
@@ -174,6 +178,11 @@ export async function addPhotosToEntry(params: {
 /** Saves changed captions of saved extra photos. */
 export function savePhotoCaptions(changes: { id: string; caption: string | null }[]): Promise<void> {
   return updatePhotoCaptions(supabase, changes);
+}
+
+/** Saves an entry's keepsake wish, or removes it (null). */
+export function saveEntryWish(entryId: string, wish: Wish | null): Promise<void> {
+  return saveWish(supabase, entryId, wish);
 }
 
 /** Names given to recordings before, most recent first (quick choices). */

@@ -1,4 +1,4 @@
-import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, type EntryInfo } from "@app/shared";
+import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, type EntryInfo, type Wish } from "@app/shared";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -23,6 +23,7 @@ import { PlayAllButton } from "../../PlayAllButton";
 import { AppButton, AppText, COLORS, inputStyle } from "../../ui";
 import { appendTranscript, useVoiceTakes } from "../../useVoiceTakes";
 import { VoiceControls } from "../../VoiceControls";
+import { WishFields } from "../../WishFields";
 
 type PhotoSource = "camera" | "library";
 
@@ -34,6 +35,7 @@ export default function NewEntry() {
   const [importance, setImportance] = useState<number | null>(null);
   const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
   const [extraPhotos, setExtraPhotos] = useState<PendingPhoto[]>([]);
+  const [wish, setWish] = useState<Wish | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [needsSettings, setNeedsSettings] = useState(false);
@@ -100,6 +102,7 @@ export default function NewEntry() {
         info,
         clips: voice.clips,
         extraPhotos,
+        wish,
       });
       router.back();
     } catch (error) {
@@ -154,6 +157,8 @@ export default function NewEntry() {
         <VoiceControls voice={voice} disabled={saving} firstLabel="Record description" />
 
         <DetailsFields info={info} onChange={setInfo} disabled={busy} />
+
+        <WishFields wish={wish} onChange={setWish} disabled={busy} />
 
         <ExtraPhotosEditor
           pending={extraPhotos}
