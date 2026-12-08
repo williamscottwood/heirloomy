@@ -1,23 +1,38 @@
 "use client";
 
 import { THREE_FOR_FREE } from "@app/shared";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { CameoBrooch } from "./heirlooms";
 
 /**
  * PROTOTYPE ad for the "Three for Free" challenge: a small card whose
  * Details button opens a dialog explaining it. Nothing is saved; the real
- * feature comes with keepsake wishes (Phase 4).
+ * feature comes with keepsake wishes. The X hides it until the page is
+ * loaded again (deliberately not remembered).
  */
 export function ThreeForFree({ className = "" }: { className?: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [closed, setClosed] = useState(false);
+  if (closed) {
+    return null;
+  }
 
   return (
     <aside
-      className={`print flex items-center gap-4 border-t-4 border-t-accent p-4 ${className}`}
+      className={`print relative flex items-center gap-4 border-t-4 border-t-accent p-4 pr-12 ${className}`}
       aria-labelledby="three-for-free-title"
     >
+      <button
+        type="button"
+        onClick={() => setClosed(true)}
+        aria-label="Close the Three for Free challenge"
+        className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-line/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+        </svg>
+      </button>
       <CameoBrooch className="w-12 h-12 shrink-0 text-accent" />
       <div className="flex flex-col items-start gap-1">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Challenge</p>

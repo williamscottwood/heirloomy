@@ -7,13 +7,29 @@ import { AppButton, AppText, COLORS, FONT_SIZE } from "./ui";
 /**
  * PROTOTYPE ad for the "Three for Free" challenge: a small card whose
  * Details link opens a dialog explaining it. Nothing is saved; the real
- * feature comes with keepsake wishes (Phase 4).
+ * feature comes with keepsake wishes. The X hides it until the app is
+ * opened again (deliberately not remembered).
  */
 export function ThreeForFree() {
   const [open, setOpen] = useState(false);
+  const [closed, setClosed] = useState(false);
+  if (closed) {
+    return null;
+  }
 
   return (
     <View style={styles.card}>
+      <Pressable
+        onPress={() => setClosed(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Close the Three for Free challenge"
+        hitSlop={8}
+        style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+      >
+        {/* An X drawn with two crossed bars (no icon library). */}
+        <View style={[styles.closeBar, styles.closeBarA]} />
+        <View style={[styles.closeBar, styles.closeBarB]} />
+      </Pressable>
       <AppText style={styles.eyebrow}>CHALLENGE</AppText>
       <AppText serif style={styles.title}>
         {THREE_FOR_FREE.title}
@@ -51,6 +67,7 @@ const styles = StyleSheet.create({
   card: {
     gap: 2,
     padding: 12,
+    paddingRight: 48,
     backgroundColor: COLORS.print,
     borderWidth: 1,
     borderColor: COLORS.line,
@@ -58,6 +75,20 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.accent,
     borderRadius: 3,
   },
+  close: {
+    position: "absolute",
+    right: 2,
+    top: 2,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  closeBar: { position: "absolute", width: 20, height: 3, borderRadius: 2, backgroundColor: COLORS.muted },
+  closeBarA: { transform: [{ rotate: "45deg" }] },
+  closeBarB: { transform: [{ rotate: "-45deg" }] },
+  pressed: { opacity: 0.5 },
   eyebrow: { fontSize: 14, fontWeight: "700", letterSpacing: 2, color: COLORS.accent },
   title: { fontSize: FONT_SIZE.title, fontWeight: "600" },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
