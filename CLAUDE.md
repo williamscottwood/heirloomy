@@ -46,6 +46,12 @@ their own voices. The site name and tagline live in
   `<user_id>/<entry_id>/<file>.m4a`)
 - `duration_ms` integer, `position` integer (playback order), `created_at`
 
+`entry_photos` (extra photos of an entry; the main one is `entries.image_path`)
+- `id`, `entry_id` (deleted with the entry), `user_id`, `image_path` (private
+  `entry-photos` bucket: `<user_id>/<entry_id>/<file>.jpg`), `caption`
+  (optional, up to 80), `position`, `created_at`. At most 8 per entry
+  (database trigger). Shared code in `photos.ts`.
+
 Also on `entries`: `importance` smallint, 1 (not important) to 10 (a family
 treasure), null until rated.
 
@@ -212,7 +218,11 @@ its own short plan, app and website together unless noted.
    the view page's heading) and "+ Add details" (who it first belonged to,
    roughly when, where it came from; listed on the view page when filled).
    Search covers them all (`search_entries`, `search_tsv`).
-4. Extra photos per item ("Add photos"), e.g. a maker's mark: own table.
+4. Done: extra photos per item (up to 8, optional captions). New/Edit:
+   "Add photos" (`ExtraPhotosEditor`), saved with Save; removing a saved
+   one is immediate after a confirm. View page: thumbnails under the main
+   photo, opening large with Previous / Next (`PhotoGallery`). Album lists
+   don't load them. Deleting an entry removes their files too.
 5. Who's telling it (a name on each recording) and recording prompts behind
    a "Need ideas?" link.
 6. Keepsake wishes ("Add a wish"): who it goes to, what should happen to it
