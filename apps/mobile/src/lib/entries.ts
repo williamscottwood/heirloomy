@@ -1,5 +1,6 @@
 import {
   addTakesToEntry,
+  countEntries,
   createEntry,
   deleteEntry,
   deleteRecording,
@@ -101,6 +102,11 @@ export function listEntries(
   options: { search?: string; sort?: EntrySort; filter?: ImportanceFilter } = {},
 ): Promise<EntryWithPhoto[]> {
   return listEntriesWithPhotos(supabase, options);
+}
+
+/** How many entries the user has saved in total, whatever is showing. */
+export function countAllEntries(): Promise<number> {
+  return countEntries(supabase);
 }
 
 /** One entry with a signed photo URL, or null if it no longer exists. */

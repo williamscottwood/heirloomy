@@ -1,4 +1,10 @@
-import { FILTER_OPTIONS, SORT_OPTIONS, type EntrySort, type ImportanceFilter } from "@app/shared";
+import {
+  DEFAULT_SORT,
+  FILTER_OPTIONS,
+  SORT_OPTIONS,
+  type EntrySort,
+  type ImportanceFilter,
+} from "@app/shared";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -16,9 +22,11 @@ import { ChoiceRow } from "../../ChoiceRow";
 import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
 import { ImportanceNumber } from "../../ImportanceNumber";
-import { listEntries, type EntryWithPhoto } from "../../lib/entries";
+import { countAllEntries, listEntries, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
 import { PlayAllButton } from "../../PlayAllButton";
+import { SeeMoreText } from "../../SeeMoreText";
+import { ThreeForFree } from "../../ThreeForFree";
 import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "../../ui";
 
 const COLUMNS = 2;
@@ -38,14 +46,20 @@ export default function Home() {
   // The list only changes when the user taps Search, not on every keystroke.
   const [searchText, setSearchText] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
-  const [sort, setSort] = useState<EntrySort>("newest");
+  // Opens most important first, nothing filtered out.
+  const [sort, setSort] = useState<EntrySort>(DEFAULT_SORT);
   const [filter, setFilter] = useState<ImportanceFilter>("all");
+  // Everything saved, whatever the search or filter; null until known.
+  const [total, setTotal] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      // The total is a nice-to-have: if counting fails, the line is left out.
+      const totalPromise = countAllEntries().catch(() => null);
       setEntries(await listEntries({ search: activeSearch, sort, filter }));
+      setTotal(await totalPromise);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't load entries.");
     } finally {
@@ -103,7 +117,16 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
       ListHeaderComponent={
         <View style={styles.header}>
+          {total !== null && (
+            <AppText serif style={styles.count} accessibilityRole="header">
+              <AppText serif style={styles.countNumber}>
+                {total}
+              </AppText>
+              {total === 1 ? " heirloom saved" : " heirlooms saved"}
+            </AppText>
+          )}
           <AppText muted>Signed in as {session?.user.email}</AppText>
+          <ThreeForFree />
           <AppButton title="+ New entry" onPress={() => router.push("/new-entry")} />
 
           <TextInput
@@ -198,9 +221,7 @@ function EntryTile({
         <ImportanceNumber importance={entry.importance} style={styles.numberOnPhoto} />
         <PlayAllButton sources={sources} size={44} style={styles.playOnPhoto} />
       </View>
-      <AppText serif numberOfLines={2}>
-        {entry.description}
-      </AppText>
+      <SeeMoreText text={entry.description} />
       <AppText muted>{new Date(entry.created_at).toLocaleDateString()}</AppText>
     </Pressable>
   );
@@ -210,6 +231,8 @@ const styles = StyleSheet.create({
   list: { padding: LIST_PADDING, gap: 10 },
   header: { gap: 6, marginBottom: 6, marginTop: DEV_MENU_TOP_SPACE },
   empty: { textAlign: "center", paddingVertical: 40 },
+  count: { fontSize: 24, fontWeight: "600" },
+  countNumber: { fontSize: 36, fontWeight: "700", color: COLORS.accent },
   flex: { flex: 1 },
   searchInput: { ...inputStyle, marginTop: 4 },
   searchButtons: { flexDirection: "row", gap: 8 },
