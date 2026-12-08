@@ -1,3 +1,4 @@
+import { FILTER_OPTIONS, SORT_OPTIONS, type EntrySort, type ImportanceFilter } from "@app/shared";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -11,8 +12,10 @@ import {
   View,
 } from "react-native";
 
+import { ChoiceRow } from "../../ChoiceRow";
 import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
+import { ImportanceNumber } from "../../ImportanceNumber";
 import { listEntries, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
 import { PlayAllButton } from "../../PlayAllButton";
@@ -20,7 +23,7 @@ import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "../../ui";
 
 const COLUMNS = 2;
 const LIST_PADDING = 16;
-const GAP = 12;
+const GAP = 10;
 
 export default function Home() {
   const router = useRouter();
@@ -35,18 +38,20 @@ export default function Home() {
   // The list only changes when the user taps Search, not on every keystroke.
   const [searchText, setSearchText] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
+  const [sort, setSort] = useState<EntrySort>("newest");
+  const [filter, setFilter] = useState<ImportanceFilter>("all");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setEntries(await listEntries({ search: activeSearch }));
+      setEntries(await listEntries({ search: activeSearch, sort, filter }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't load entries.");
     } finally {
       setLoading(false);
     }
-  }, [activeSearch]);
+  }, [activeSearch, sort, filter]);
 
   function runSearch() {
     setActiveSearch(searchText.trim());
@@ -123,6 +128,9 @@ export default function Home() {
               </View>
             )}
           </View>
+          <ChoiceRow label="Sort" options={SORT_OPTIONS} value={sort} onChange={setSort} />
+          <ChoiceRow label="Show" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
+
           {!!activeSearch && !loading && entries.length > 0 && (
             <AppText muted>
               {`${entries.length === 1 ? "1 entry matches" : `${entries.length} entries match`} “${activeSearch}”`}
@@ -137,7 +145,11 @@ export default function Home() {
           <AppText style={styles.empty}>
             {activeSearch
               ? `No entries match “${activeSearch}”. Try a different word, or tap Clear.`
-              : "No entries yet. Add your first photo."}
+              : filter === "unrated"
+                ? "Every entry has a rating."
+                : filter !== "all"
+                  ? "No entries are rated that highly yet. Tap All to see everything."
+                  : "No entries yet. Add your first photo."}
           </AppText>
         )
       }
@@ -182,6 +194,8 @@ function EntryTile({
         ) : (
           <View style={[styles.photo, styles.photoMissing]} />
         )}
+        {/* Importance: just the number, bigger and bolder the more it matters. */}
+        <ImportanceNumber importance={entry.importance} style={styles.numberOnPhoto} />
         <PlayAllButton sources={sources} size={44} style={styles.playOnPhoto} />
       </View>
       <AppText serif numberOfLines={2}>
@@ -193,11 +207,11 @@ function EntryTile({
 }
 
 const styles = StyleSheet.create({
-  list: { padding: LIST_PADDING, gap: 12 },
-  header: { gap: 8, marginBottom: 8, marginTop: DEV_MENU_TOP_SPACE },
+  list: { padding: LIST_PADDING, gap: 10 },
+  header: { gap: 6, marginBottom: 6, marginTop: DEV_MENU_TOP_SPACE },
   empty: { textAlign: "center", paddingVertical: 40 },
   flex: { flex: 1 },
-  searchInput: { ...inputStyle, marginTop: 8 },
+  searchInput: { ...inputStyle, marginTop: 4 },
   searchButtons: { flexDirection: "row", gap: 8 },
   signOutLink: {
     fontSize: FONT_SIZE.small,
@@ -208,8 +222,8 @@ const styles = StyleSheet.create({
   // deeper at the bottom, soft shadow, caption below.
   columns: { gap: GAP },
   tile: {
-    gap: 4,
-    marginBottom: 8,
+    gap: 2,
+    marginBottom: 4,
     padding: 6,
     paddingBottom: 10,
     backgroundColor: COLORS.print,
@@ -226,4 +240,5 @@ const styles = StyleSheet.create({
   photo: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
   photoMissing: { backgroundColor: COLORS.line },
   playOnPhoto: { position: "absolute", right: 8, bottom: 8 },
+  numberOnPhoto: { position: "absolute", left: 6, top: 6 },
 });

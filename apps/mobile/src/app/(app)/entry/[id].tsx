@@ -15,6 +15,7 @@ import {
 } from "react-native";
 
 import { DEV_MENU_TOP_SPACE } from "../../../devSpacing";
+import { ImportanceSlider } from "../../../ImportanceSlider";
 import { useSession } from "../../../ctx";
 import {
   addClipsToEntry,
@@ -35,6 +36,7 @@ export default function EntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [entry, setEntry] = useState<EntryWithPhoto | null>(null);
   const [description, setDescription] = useState("");
+  const [importance, setImportance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export default function EntryScreen() {
         if (cancelled) return;
         setEntry(loaded);
         setDescription(loaded?.description ?? "");
+        setImportance(loaded?.importance ?? null);
         if (!loaded) setMessage("That entry no longer exists.");
       })
       .catch((error: unknown) => {
@@ -88,9 +91,9 @@ export default function EntryScreen() {
     try {
       // The description first: if the recordings then fail, pressing Save
       // again only retries the recordings, so nothing is saved twice.
-      if (description.trim() !== entry.description) {
-        await updateEntry(id, { description, importance: entry.importance });
-        setEntry({ ...entry, description: description.trim() });
+      if (description.trim() !== entry.description || importance !== entry.importance) {
+        await updateEntry(id, { description, importance });
+        setEntry({ ...entry, description: description.trim(), importance });
       }
       // New takes play after the ones already saved.
       const firstPosition = nextRecordingPosition(entry.recordings);
@@ -153,7 +156,9 @@ export default function EntryScreen() {
   }
 
   const working = busy || voice.status !== "idle";
-  const changed = (!!entry && description.trim() !== entry.description) || voice.clips.length > 0;
+  const changed =
+    (!!entry && (description.trim() !== entry.description || importance !== entry.importance)) ||
+    voice.clips.length > 0;
   const canSave = changed && description.trim().length > 0 && !working;
 
   return (
@@ -169,6 +174,7 @@ export default function EntryScreen() {
             ) : (
               <AppText muted style={styles.placeholder}>Photo unavailable</AppText>
             )}
+            <ImportanceSlider value={importance} onChange={setImportance} disabled={working} />
             <AppText muted>
               {new Date(entry.created_at).toLocaleString()} · {entry.source}
             </AppText>
@@ -209,11 +215,11 @@ export default function EntryScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { marginTop: 16 + DEV_MENU_TOP_SPACE },
-  container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
-  // Tall enough that portrait photos fill the screen width.
-  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: COLORS.photoBackground },
+  container: { padding: 12, paddingTop: 12 + DEV_MENU_TOP_SPACE, gap: 8 },
+  // Square: tall enough to see the photo, short enough to leave room below.
+  preview: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
   placeholder: { textAlign: "center", paddingVertical: 40 },
   // Description box with the play button beside it, aligned to the top.
   descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  input: { ...inputStyle, minHeight: 100, textAlignVertical: "top" },
+  input: { ...inputStyle, minHeight: 88, textAlignVertical: "top" },
 });

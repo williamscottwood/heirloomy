@@ -16,6 +16,7 @@ import {
 
 import { useSession } from "../../ctx";
 import { DEV_MENU_TOP_SPACE } from "../../devSpacing";
+import { ImportanceSlider } from "../../ImportanceSlider";
 import { saveEntry } from "../../lib/entries";
 import { PlayAllButton } from "../../PlayAllButton";
 import { AppButton, AppText, COLORS, inputStyle } from "../../ui";
@@ -29,6 +30,7 @@ export default function NewEntry() {
   const { session } = useSession();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [description, setDescription] = useState("");
+  const [importance, setImportance] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [needsSettings, setNeedsSettings] = useState(false);
@@ -91,7 +93,7 @@ export default function NewEntry() {
         // Any take means some of the description came from voice; it stays
         // "voice" even if the user then edited the text.
         source: voice.clips.length > 0 ? "voice" : "typed",
-        importance: null,
+        importance,
         clips: voice.clips,
       });
       router.back();
@@ -113,8 +115,12 @@ export default function NewEntry() {
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.row}>
-          <AppButton title="Take photo" onPress={() => pickPhoto("camera")} disabled={busy} />
-          <AppButton title="Choose photo" onPress={() => pickPhoto("library")} disabled={busy} />
+          <View style={styles.flex}>
+            <AppButton title="Take photo" onPress={() => pickPhoto("camera")} disabled={busy} />
+          </View>
+          <View style={styles.flex}>
+            <AppButton title="Choose photo" onPress={() => pickPhoto("library")} disabled={busy} />
+          </View>
         </View>
 
         {photoUri ? (
@@ -122,6 +128,8 @@ export default function NewEntry() {
         ) : (
           <AppText muted style={styles.placeholder}>No photo yet</AppText>
         )}
+
+        <ImportanceSlider value={importance} onChange={setImportance} disabled={busy} />
 
         <View style={styles.descriptionRow}>
           <TextInput
@@ -149,12 +157,12 @@ export default function NewEntry() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { padding: 16, paddingTop: 16 + DEV_MENU_TOP_SPACE, gap: 12 },
-  row: { gap: 12 },
+  container: { padding: 12, paddingTop: 12 + DEV_MENU_TOP_SPACE, gap: 8 },
+  row: { flexDirection: "row", gap: 8 },
   // Description box with the play button beside it, aligned to the top.
   descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  // Tall enough that portrait photos fill the screen width.
-  preview: { width: "100%", aspectRatio: 3 / 4, backgroundColor: COLORS.photoBackground },
-  placeholder: { textAlign: "center", paddingVertical: 40 },
-  input: { ...inputStyle, minHeight: 100, textAlignVertical: "top" },
+  // Square: tall enough to see the photo, short enough to leave room below.
+  preview: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
+  placeholder: { textAlign: "center", paddingVertical: 24 },
+  input: { ...inputStyle, minHeight: 88, textAlignVertical: "top" },
 });
