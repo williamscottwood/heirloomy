@@ -1,6 +1,6 @@
 "use client";
 
-import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, createEntry, type EntryInfo } from "@app/shared";
+import { EMPTY_ENTRY_INFO, MAX_DESCRIPTION_LENGTH, createEntry, type EntryInfo, type Wish } from "@app/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DetailsFields, TitleField } from "../../entry-info-fields";
 import { ExtraPhotosEditor, type PendingPhoto } from "../../extra-photos-editor";
 import { ImportanceSlider } from "../../importance-slider";
+import { WishFields } from "../../wish-fields";
 import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
 import { VoiceControls } from "../../voice-controls";
@@ -39,6 +40,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
   const [importance, setImportance] = useState<number | null>(null);
   const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
   const [extraPhotos, setExtraPhotos] = useState<PendingPhoto[]>([]);
+  const [wish, setWish] = useState<Wish | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -85,6 +87,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
           info,
           takes: recorder.takes,
           extraPhotos: extraPhotos.map((photo) => ({ photo: photo.jpeg, caption: photo.caption })),
+          wish,
         });
       } catch (error) {
         // Keep the photo, text and recordings so Save can be pressed again.
@@ -163,6 +166,8 @@ export function NewEntryForm({ userId }: { userId: string }) {
       <DetailsFields info={info} onChange={setInfo} disabled={busy} />
 
       <ExtraPhotosEditor pending={extraPhotos} onPendingChange={setExtraPhotos} onMessage={setMessage} disabled={busy} />
+
+      <WishFields wish={wish} onChange={setWish} disabled={busy} />
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <button type="submit" disabled={!canSave} className="btn flex-1">

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { AccountMenu } from "../../account-menu";
 import { EntryDetailsList } from "../../entry-details-list";
+import { WishBox } from "../../wish-box";
 import { SiteFooter, SiteHeader } from "../../album-header";
 import { ImportanceNumber } from "../../importance-number";
 import { PhotoGallery } from "../../photo-gallery";
@@ -82,6 +83,8 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
       </div>
 
       <EntryDetailsList info={entry} />
+
+      <WishBox wish={entry.wish} />
 
       <p className="text-sm text-muted">Added {new Date(entry.created_at).toLocaleDateString()}</p>
 

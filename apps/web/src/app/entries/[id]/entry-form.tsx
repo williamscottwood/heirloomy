@@ -7,12 +7,14 @@ import {
   cleanEntryInfo,
   deleteExtraPhoto,
   nextPhotoPosition,
+  sameWish,
   removeUploadedTakes,
   updatePhotoCaptions,
   uploadTakes,
   type EntryInfo,
   type ExtraPhotoWithUrl,
   type NewRecording,
+  type Wish,
 } from "@app/shared";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
@@ -22,6 +24,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DetailsFields, TitleField } from "../../entry-info-fields";
 import { ExtraPhotosEditor, type PendingPhoto } from "../../extra-photos-editor";
 import { ImportanceSlider } from "../../importance-slider";
+import { WishFields } from "../../wish-fields";
 import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
 import { VoiceControls } from "../../voice-controls";
@@ -37,6 +40,7 @@ export function EntryForm({
   importance: savedImportance,
   info: savedInfo,
   extraPhotos,
+  wish: savedWish,
   recordingUrls,
   nextPosition,
   children,
@@ -49,6 +53,8 @@ export function EntryForm({
   info: EntryInfo;
   /** Saved extra photos, in order. */
   extraPhotos: ExtraPhotoWithUrl[];
+  /** The saved keepsake wish, if any. */
+  wish: Wish | null;
   /** Signed URLs of the entry's recordings, in order; empty for typed entries. */
   recordingUrls: string[];
   /** Position for the first new recording, after the existing ones. */
@@ -60,6 +66,7 @@ export function EntryForm({
   const [importance, setImportance] = useState(savedImportance);
   const [info, setInfo] = useState<EntryInfo>(savedInfo);
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [wish, setWish] = useState<Wish | null>(savedWish);
   const [captions, setCaptions] = useState<Record<string, string>>({});
   const [removingPhoto, startRemovingPhoto] = useTransition();
   const router = useRouter();
@@ -130,7 +137,7 @@ export function EntryForm({
         return;
       }
       // Redirects to the view page when everything is saved.
-      const result = await saveEntryEdits(id, { description, importance, info }, uploaded);
+      const result = await saveEntryEdits(id, { description, importance, info, wish }, uploaded);
       if (result.message) {
         await removeUploadedTakes(supabase, uploaded);
         setMessage(result.message);
@@ -143,6 +150,7 @@ export function EntryForm({
     importance !== savedImportance ||
     JSON.stringify(cleanEntryInfo(info)) !== JSON.stringify(cleanEntryInfo(savedInfo)) ||
     pendingPhotos.length > 0 ||
+    !sameWish(wish, savedWish) ||
     captionChanges.length > 0 ||
     recorder.takes.length > 0;
 
@@ -185,6 +193,8 @@ export function EntryForm({
         />
 
         <DetailsFields info={info} onChange={setInfo} disabled={busy} />
+
+        <WishFields wish={wish} onChange={setWish} disabled={busy} />
 
         <ExtraPhotosEditor
           saved={extraPhotos}

@@ -7,6 +7,8 @@ import {
   isValidImportance,
   cleanSpeaker,
   parseEntryInfo,
+  parseWish,
+  saveWish,
   setRecordingSpeaker,
   updateEntryDetails,
   validateSpeaker,
@@ -51,14 +53,14 @@ function parseRecordings(value: unknown, folder: string): NewRecording[] | null 
 }
 
 /**
- * Saves the description, importance, title and details, and links any new recordings, which the browser has
+ * Saves the description, importance, title, details and wish, and links any new recordings, which the browser has
  * already uploaded to the user's own folder (RLS checks that too). The
  * description goes first: if linking then fails, the browser removes the
  * uploads and Save can simply be pressed again.
  */
 export async function saveEntryEdits(
   id: string,
-  edits: { description: unknown; importance: unknown; info: unknown },
+  edits: { description: unknown; importance: unknown; info: unknown; wish: unknown },
   newRecordings: unknown,
 ): Promise<EntryFormState> {
   const user = await getCurrentUser();
@@ -71,13 +73,15 @@ export async function saveEntryEdits(
     // Everything from the browser is checked here; lengths are checked by updateEntryDetails.
     const { description, importance } = edits ?? {};
     const info = parseEntryInfo(edits?.info);
-    if (typeof description !== "string" || !info) {
+    const wish = parseWish(edits?.wish);
+    if (typeof description !== "string" || !info || wish === undefined) {
       throw new Error("That couldn't be saved. Refresh the page and try again.");
     }
     if (!isValidImportance(importance)) {
       throw new Error("Choose an importance from 1 to 10.");
     }
     await updateEntryDetails(supabase, id, { description, importance, ...info });
+    await saveWish(supabase, id, wish);
     await addRecordings(supabase, id, recordings);
   } catch (error) {
     return { message: error instanceof Error ? error.message : "Saving failed. Try again." };
