@@ -42,6 +42,9 @@ their own voices. The site name and tagline live in
   `<user_id>/<entry_id>/<file>.m4a`)
 - `duration_ms` integer, `position` integer (playback order), `created_at`
 
+Also on `entries`: `importance` smallint, 1 (not important) to 10 (a family
+treasure), null until rated.
+
 ## Architecture rules
 
 - TypeScript strict mode everywhere. No `any` without a comment explaining why.
@@ -165,6 +168,14 @@ auth on mobile and web; mobile photo + typed description + list; web list.
   `/entries/new` (photo shrunk in the browser to a 1600px JPEG, typed or voice
   description); the app and website both save through the shared
   `createEntry` (undoes everything if a step fails)
+
+- Importance rating (app and website): a 1-10 slider under the photo on the
+  New entry and edit screens (`ImportanceSlider`; web uses a styled native
+  range input, the app `@react-native-community/slider`), saved with Save.
+  The album grids show just the number in the photo's top-left corner,
+  bigger and bolder as it rises (`ImportanceNumber`, sizes and tiers from
+  shared `importance.ts`). Sort (newest / most important) and Show (all, 5+,
+  8+, not rated) work with search (web: URL params `sort`, `show`).
 
 Not yet: HEIC photos on the website outside Safari (Chrome/Edge can't decode
   them), Android testing (only tested on iPhone so far). Sharing and keepsake wishes
