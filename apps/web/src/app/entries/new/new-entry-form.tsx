@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { createClient } from "@/lib/supabase/client";
 
+import { ImportanceSlider } from "../../importance-slider";
 import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
 import { VoiceControls } from "../../voice-controls";
@@ -33,6 +34,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [description, setDescription] = useState("");
+  const [importance, setImportance] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -75,6 +77,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
           description,
           // Any take means some of the description came from voice.
           source: recorder.takes.length > 0 ? "voice" : "typed",
+          importance,
           takes: recorder.takes,
         });
       } catch (error) {
@@ -94,7 +97,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
         event.preventDefault();
         save();
       }}
-      className="flex flex-col gap-4 w-full max-w-2xl"
+      className="flex flex-col gap-3 w-full max-w-2xl"
     >
       {/* The photo: a print-style preview, or a large button to choose one. */}
       <input
@@ -110,7 +113,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
         <div className="flex flex-col gap-3">
           <div className="print">
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview (blob: URL), not a served image */}
-            <img src={photo.previewUrl} alt="The photo you chose" className="print-photo max-h-[700px] object-contain" />
+            <img src={photo.previewUrl} alt="The photo you chose" className="print-photo max-h-[55vh] object-contain" />
           </div>
           <label htmlFor="photo" className={`btn btn-secondary self-start ${busy ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
             <CameraIcon />
@@ -120,7 +123,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
       ) : (
         <label
           htmlFor="photo"
-          className={`print flex flex-col items-center justify-center gap-3 py-16 text-center ${busy ? "opacity-60" : "cursor-pointer hover:bg-paper"}`}
+          className={`print flex flex-col items-center justify-center gap-3 py-10 text-center ${busy ? "opacity-60" : "cursor-pointer hover:bg-paper"}`}
         >
           <span className="text-accent">
             <CameraIcon />
@@ -129,6 +132,8 @@ export function NewEntryForm({ userId }: { userId: string }) {
           <span className="text-muted">On a phone you can also take a new one.</span>
         </label>
       )}
+
+      <ImportanceSlider value={importance} onChange={setImportance} disabled={busy} />
 
       <div className="flex items-start gap-3">
         <textarea
@@ -139,7 +144,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
           maxLength={MAX_DESCRIPTION_LENGTH}
           required
           readOnly={busy}
-          rows={6}
+          rows={4}
           className="input font-serif text-xl leading-relaxed flex-1"
         />
         <PlayAllButton sources={recorder.takes.map((take) => take.url)} disabled={busy} />

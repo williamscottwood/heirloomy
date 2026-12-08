@@ -6,7 +6,7 @@ export default function LoginPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex flex-1 flex-col items-center px-6 py-12">
+      <main className="flex flex-1 flex-col items-center px-6 py-8">
         <Intro>
           <LoginForm />
         </Intro>

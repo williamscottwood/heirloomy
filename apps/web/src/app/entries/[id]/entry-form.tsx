@@ -1,15 +1,16 @@
 "use client";
 
 import { MAX_DESCRIPTION_LENGTH, removeUploadedTakes, uploadTakes, type NewRecording } from "@app/shared";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
 
 import { createClient } from "@/lib/supabase/client";
 
+import { ImportanceSlider } from "../../importance-slider";
 import { PlayAllButton } from "../../play-all-button";
-
-import { removeEntry, saveEntryEdits, type EntryFormState } from "./actions";
 import { useBrowserRecorder } from "../../use-browser-recorder";
 import { VoiceControls } from "../../voice-controls";
+
+import { removeEntry, saveEntryEdits, type EntryFormState } from "./actions";
 
 const initialState: EntryFormState = { message: null };
 
@@ -17,18 +18,24 @@ export function EntryForm({
   id,
   userId,
   description: savedDescription,
+  importance: savedImportance,
   recordingUrls,
   nextPosition,
+  children,
 }: {
   id: string;
   userId: string;
   description: string;
+  importance: number | null;
   /** Signed URLs of the entry's recordings, in order; empty for typed entries. */
   recordingUrls: string[];
   /** Position for the first new recording, after the existing ones. */
   nextPosition: number;
+  /** Shown between the importance slider and the description (date, recordings). */
+  children?: ReactNode;
 }) {
   const [description, setDescription] = useState(savedDescription);
+  const [importance, setImportance] = useState(savedImportance);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const [deleteState, deleteAction, deleting] = useActionState(removeEntry.bind(null, id), initialState);
@@ -59,7 +66,7 @@ export function EntryForm({
         return;
       }
       // Redirects to the album when everything is saved.
-      const result = await saveEntryEdits(id, description, uploaded);
+      const result = await saveEntryEdits(id, description, importance, uploaded);
       if (result.message) {
         await removeUploadedTakes(supabase, uploaded);
         setMessage(result.message);
@@ -67,10 +74,14 @@ export function EntryForm({
     });
   }
 
-  const changed = description.trim() !== savedDescription || recorder.takes.length > 0;
+  const changed =
+    description.trim() !== savedDescription || importance !== savedImportance || recorder.takes.length > 0;
 
   return (
-    <div className="flex flex-col gap-4 w-full">
+    <div className="flex flex-col gap-3 w-full">
+      {/* Outside the Save form: the recordings list has its own Delete forms. */}
+      <ImportanceSlider value={importance} onChange={setImportance} disabled={busy} />
+      {children}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -87,7 +98,7 @@ export function EntryForm({
             maxLength={MAX_DESCRIPTION_LENGTH}
             required
             readOnly={busy}
-            rows={6}
+            rows={4}
             className="input font-serif text-xl leading-relaxed flex-1"
           />
           <PlayAllButton

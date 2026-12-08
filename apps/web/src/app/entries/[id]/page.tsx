@@ -20,7 +20,7 @@ export default function EntryPage({ params }: PageProps<"/entries/[id]">) {
           <AccountMenu />
         </Suspense>
       </SiteHeader>
-      <main className="flex flex-1 flex-col items-center gap-8 px-6 py-12">
+      <main className="flex flex-1 flex-col items-center gap-4 px-6 py-6">
         <div className="w-full max-w-2xl">
           <Link href="/" className="link">
             ← Back to your heirlooms
@@ -49,28 +49,30 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]">["par
   }
 
   return (
-    <div className="flex flex-col gap-4 w-full max-w-2xl">
+    <div className="flex flex-col gap-3 w-full max-w-2xl">
       {entry.photoUrl ? (
         <div className="print">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[800px]" />
+          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[60vh]" />
         </div>
       ) : (
         <div className="print">
           <div className="print-photo h-64" />
         </div>
       )}
-      <p className="text-sm text-muted">
-        {new Date(entry.created_at).toLocaleString()} · {entry.source}
-      </p>
-      <Recordings recordings={entry.recordings} entryId={entry.id} />
       <EntryForm
         id={entry.id}
         userId={entry.user_id}
         nextPosition={nextRecordingPosition(entry.recordings)}
         description={entry.description}
         recordingUrls={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
-      />
+        importance={entry.importance}
+      >
+        <p className="text-sm text-muted">
+          {new Date(entry.created_at).toLocaleString()} · {entry.source}
+        </p>
+        <Recordings recordings={entry.recordings} entryId={entry.id} />
+      </EntryForm>
     </div>
   );
 }

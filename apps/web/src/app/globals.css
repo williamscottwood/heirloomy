@@ -128,4 +128,56 @@ body {
     background: #ece2cc;
     object-fit: contain;
   }
+
+  /* Importance slider (1 to 10): a thick track and a large thumb that is
+     easy to grab. Before the entry is rated the thumb is hollow. */
+  .importance-slider {
+    width: 100%;
+    height: 2.2rem;
+    background: transparent;
+    cursor: pointer;
+    accent-color: var(--accent);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .importance-slider:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .importance-slider::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--line), var(--accent));
+  }
+  .importance-slider::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--line), var(--accent));
+  }
+  .importance-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 2rem;
+    height: 2rem;
+    margin-top: -0.75rem;
+    border-radius: 999px;
+    background: var(--accent);
+    border: 3px solid var(--print);
+    box-shadow: 0 1px 4px rgb(51 37 26 / 0.5);
+  }
+  .importance-slider::-moz-range-thumb {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: var(--accent);
+    border: 3px solid var(--print);
+    box-shadow: 0 1px 4px rgb(51 37 26 / 0.5);
+  }
+  .importance-slider[data-unrated]::-webkit-slider-thumb {
+    background: var(--print);
+    border-color: var(--muted);
+  }
+  .importance-slider[data-unrated]::-moz-range-thumb {
+    background: var(--print);
+    border-color: var(--muted);
+  }
 }

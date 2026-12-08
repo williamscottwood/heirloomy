@@ -1,6 +1,6 @@
 "use server";
 
-import { addRecordings, deleteEntry, deleteRecording, updateEntryDescription, type NewRecording } from "@app/shared";
+import { addRecordings, deleteEntry, deleteRecording, isValidImportance, updateEntryDetails, type NewRecording } from "@app/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -37,7 +37,7 @@ function parseRecordings(value: unknown, folder: string): NewRecording[] | null 
 }
 
 /**
- * Saves the description and links any new recordings, which the browser has
+ * Saves the description and importance, and links any new recordings, which the browser has
  * already uploaded to the user's own folder (RLS checks that too). The
  * description goes first: if linking then fails, the browser removes the
  * uploads and Save can simply be pressed again.
@@ -45,6 +45,7 @@ function parseRecordings(value: unknown, folder: string): NewRecording[] | null 
 export async function saveEntryEdits(
   id: string,
   description: string,
+  importance: unknown,
   newRecordings: unknown,
 ): Promise<EntryFormState> {
   const user = await getCurrentUser();
@@ -54,7 +55,10 @@ export async function saveEntryEdits(
   }
   const supabase = await createClient();
   try {
-    await updateEntryDescription(supabase, id, description);
+    if (!isValidImportance(importance)) {
+      throw new Error("Choose an importance from 1 to 10.");
+    }
+    await updateEntryDetails(supabase, id, { description, importance });
     await addRecordings(supabase, id, recordings);
   } catch (error) {
     return { message: error instanceof Error ? error.message : "Saving failed. Try again." };

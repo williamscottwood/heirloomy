@@ -24,9 +24,9 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
 /** The heading for an inner page, e.g. "Edit entry". */
 export function PageTitle({ title }: { title: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex flex-col items-center gap-1 text-center">
       <h1 className="font-serif text-3xl font-semibold">{title}</h1>
-      <Flourish className="w-40 text-accent" />
+      <Flourish className="w-32 text-accent" />
     </div>
   );
 }
@@ -44,8 +44,8 @@ const PROMISES = [
  */
 export function Intro({ children }: { children?: ReactNode }) {
   return (
-    <section className="grid w-full max-w-6xl gap-10 lg:grid-cols-5 lg:items-start">
-      <div className="flex flex-col gap-4 lg:col-span-3">
+    <section className="grid w-full max-w-6xl gap-6 lg:grid-cols-5 lg:items-start">
+      <div className="flex flex-col gap-3 lg:col-span-3">
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Family heirlooms, remembered</p>
         <h1 className="font-serif text-5xl font-semibold leading-tight">{SITE_NAME}</h1>
         <p className="font-serif text-xl leading-snug text-muted">{TAGLINE}</p>
@@ -63,7 +63,7 @@ export function Intro({ children }: { children?: ReactNode }) {
         {children}
       </div>
 
-      <aside className="print flex flex-col gap-4 border-t-4 border-t-accent p-6 lg:col-span-2">
+      <aside className="print flex flex-col gap-3 border-t-4 border-t-accent p-6 lg:col-span-2">
         <h2 className="font-serif text-2xl font-semibold leading-snug">
           Keep their stories. Honor their wishes.
         </h2>

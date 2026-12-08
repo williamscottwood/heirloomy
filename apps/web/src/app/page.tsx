@@ -1,4 +1,11 @@
-import { listEntriesWithPhotos, type EntryWithPhoto } from "@app/shared";
+import {
+  FILTER_OPTIONS,
+  SORT_OPTIONS,
+  listEntriesWithPhotos,
+  parseFilter,
+  parseSort,
+  type EntryWithPhoto,
+} from "@app/shared";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,8 +14,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 import { AccountMenu } from "./account-menu";
+import { AutoSubmitSelect } from "./auto-submit-select";
 import { Intro, SiteFooter, SiteHeader } from "./album-header";
 import { PhotoFrame, Teacup } from "./heirlooms";
+import { ImportanceNumber } from "./importance-number";
 import { PlayAllButton } from "./play-all-button";
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -19,7 +28,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <AccountMenu />
         </Suspense>
       </SiteHeader>
-      <main className="flex flex-1 flex-col items-center gap-14 px-6 py-12">
+      <main className="flex flex-1 flex-col items-center gap-8 px-6 py-8">
         <Intro />
         {/* Reads the session cookie and the ?q= search, which are request-time
             data, so it streams in behind a boundary. */}
@@ -36,20 +45,23 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
   // Redirects to /login when signed out, before anything is fetched.
   await getCurrentUser();
   const supabase = await createClient();
-  const { q } = await searchParams;
+  const { q, sort: sortParam, show } = await searchParams;
   const search = (typeof q === "string" ? q : "").trim();
+  const sort = parseSort(sortParam);
+  const filter = parseFilter(show);
+  const narrowed = !!search || filter !== "all";
 
   let entries: EntryWithPhoto[] = [];
   let error: string | null = null;
   try {
-    entries = await listEntriesWithPhotos(supabase, { search });
+    entries = await listEntriesWithPhotos(supabase, { search, sort, filter });
   } catch (err) {
     error = err instanceof Error ? err.message : "Couldn't load entries.";
   }
 
   return (
     // Wide enough for three photos across; the controls stay a readable width.
-    <section className="flex flex-col gap-6 w-full max-w-6xl border-t border-line pt-10" aria-labelledby="your-heirlooms">
+    <section className="flex flex-col gap-4 w-full max-w-6xl border-t border-line pt-6" aria-labelledby="your-heirlooms">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-wrap items-center gap-4">
           <h2 id="your-heirlooms" className="font-serif text-3xl font-semibold">
@@ -61,9 +73,11 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
           </Link>
         </div>
 
-      {/* A GET form: the search goes into the URL (/?q=teacup), so Back and
-          bookmarks work. next/form makes it a client-side navigation. */}
-      <Form action="/" className="flex flex-col sm:flex-row gap-3 w-full lg:max-w-xl" role="search">
+      {/* A GET form: search, sort and filter go into the URL
+          (/?q=teacup&sort=importance&show=8), so Back and bookmarks work.
+          next/form makes it a client-side navigation. */}
+      <Form action="/" className="flex flex-col gap-2 w-full lg:max-w-2xl" role="search">
+        <div className="flex flex-col sm:flex-row gap-3">
         <label htmlFor="q" className="sr-only">
           Search descriptions
         </label>
@@ -80,28 +94,57 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
         <button type="submit" className="btn">
           Search
         </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2">
+            <span className="text-muted">Sort</span>
+            <AutoSubmitSelect key={`sort-${sort}`} name="sort" defaultValue={sort} className="input w-auto py-1">
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </AutoSubmitSelect>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="text-muted">Show</span>
+            <AutoSubmitSelect key={`show-${filter}`} name="show" defaultValue={filter} className="input w-auto py-1">
+              {FILTER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </AutoSubmitSelect>
+          </label>
+        </div>
       </Form>
       </div>
 
-      {search && !error && (
+      {narrowed && !error && (
         <p className="text-muted">
           {entries.length > 0 &&
-            `${entries.length === 1 ? "1 entry matches" : `${entries.length} entries match`} “${search}”. `}
+            `${entries.length === 1 ? "1 entry" : `${entries.length} entries`}${search ? ` match “${search}”` : ""}. `}
           <Link href="/" className="link">
-            Clear search
+            {search ? "Clear search" : "Show all"}
           </Link>
         </p>
       )}
 
       {error && <p>{error}</p>}
-      {!error && search && entries.length === 0 && (
+      {!error && narrowed && entries.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
           <Teacup className="w-24 h-24 text-accent" />
           <p className="font-serif text-xl text-ink">Nothing found</p>
-          <p>Try a different word, or check the spelling.</p>
+          <p>
+            {search
+              ? "Try a different word, or check the spelling."
+              : filter === "unrated"
+                ? "Every entry has a rating."
+                : "No entries are rated that highly yet."}
+          </p>
         </div>
       )}
-      {!error && !search && entries.length === 0 && (
+      {!error && !narrowed && entries.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
           <PhotoFrame className="w-24 h-24 text-accent" />
           <p className="font-serif text-xl text-ink">Your album is empty</p>
@@ -114,7 +157,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
 
       {/* Three prints per row on a computer screen; two, then one, on
           narrower screens so the photos never get too small to see. */}
-      <ul className="grid w-full gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid w-full gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry) => (
           <EntryItem key={entry.id} entry={entry} />
         ))}
@@ -135,7 +178,7 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
   const recordingUrls = entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
   return (
     // Each entry looks like a print in an album, with its caption below.
-    <li className="print flex flex-col gap-3">
+    <li className="print flex flex-col gap-2">
       <div className="relative">
         {entry.photoUrl ? (
           // Plain <img>: signed URLs are short-lived and per-user, so Next's
@@ -145,6 +188,8 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
         ) : (
           <div className="print-photo aspect-square" />
         )}
+        {/* Importance: just the number, bigger and bolder the more it matters. */}
+        <ImportanceNumber importance={entry.importance} className="absolute left-2 top-2" />
         {/* Plays this photo's recordings right here, without opening it. */}
         <PlayAllButton sources={recordingUrls} small className="absolute right-2 bottom-2" />
       </div>
