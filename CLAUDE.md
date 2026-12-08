@@ -54,6 +54,13 @@ their own voices. The site name and tagline live in
   (optional, up to 80), `position`, `created_at`. At most 8 per entry
   (database trigger). Shared code in `photos.ts`.
 
+`entry_wishes` (keepsake wish; at most one per entry, owner-only RLS; a table
+of its own so sharing can hide wishes)
+- `entry_id` (primary key, deleted with the entry), `user_id`, `action`
+  (`pass_on`, `keep_in_family`, `donate`, `other`), `recipient` (optional,
+  up to 120), `note` (optional, up to 500), `updated_at`. Search matches the
+  recipient. Shared code in `wishes.ts`.
+
 Also on `entries`: `importance` smallint, 1 (not important) to 10 (a family
 treasure), null until rated.
 
@@ -229,9 +236,10 @@ its own short plan, app and website together unless noted.
    used before as quick choices, shared `listSpeakers`), "Told by ..." on
    each recording, changed on the edit screens (saved straight away), and
    "Need ideas?" with gentle questions (shared `RECORDING_PROMPTS`).
-6. Keepsake wishes ("Add a wish"): who it goes to, what should happen to it
-   (pass on, keep in the family, donate, other), optional note. Only the
-   owner edits; only the owner sees until sharing decides otherwise.
+6. Done: keepsake wishes. "+ Add a wish" on New/Edit (`WishFields`: four
+   choices, who should have it, a note; saved with Save); a framed Wish box
+   on the view page (`WishBox`, wording from shared `describeWish`). Only
+   the owner sees or edits wishes until step 9 decides otherwise.
 7. Three for Free for real: a guided flow to pick 3 treasures, record why,
    set a wish for each, with progress ("2 of 3 done"). Replaces the mock ad.
 8. Larger text option (Normal / Large / Extra large) on app and website, on
