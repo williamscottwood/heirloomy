@@ -175,7 +175,16 @@ auth on mobile and web; mobile photo + typed description + list; web list.
   The album grids show just the number in the photo's top-left corner,
   bigger and bolder as it rises (`ImportanceNumber`, sizes and tiers from
   shared `importance.ts`). Sort (newest / most important) and Show (all, 5+,
-  8+, not rated) work with search (web: URL params `sort`, `show`).
+  8+, not rated) work with search (web: URL params `sort`, `show`). The
+  album opens most important first (`DEFAULT_SORT`), nothing filtered.
+- Home screens (app and website): a big count of all heirlooms saved
+  (shared `countEntries`), descriptions cut to 3 lines with See more / See
+  less (`SeeMoreText` / `see-more.tsx`). Signed in, the website's long
+  `Intro` is replaced by a compact count row; the login page keeps it.
+- PROTOTYPE ad: a "Three for Free" challenge card (`ThreeForFree`) with a
+  Details dialog (wording in shared `challenge.ts`). Nothing is saved; it
+  only gauges interest. Picking what happens to each item and notifying
+  people belongs with keepsake wishes (Phase 4). Remove or make real later.
 
 Not yet: HEIC photos on the website outside Safari (Chrome/Edge can't decode
   them), Android testing (only tested on iPhone so far). Sharing and keepsake wishes
