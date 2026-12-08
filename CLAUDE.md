@@ -88,6 +88,9 @@ treasure), null until rated.
   `SCREEN_OPTIONS` from `ui.tsx` rather than hard-coded colours.
 - The audience skews older: keep text large (mobile `src/ui.tsx` sizes, web
   base font 125%), contrast high, and tap targets big.
+- Keep screens minimal by default: optional fields and new features sit
+  behind small links ("Add details", "Add a wish", "See more", "Need
+  ideas?"), and an entry only shows what has been filled in.
 - No icon library, by choice: draw icons with plain Views on mobile (see
   `PlayAllButton.tsx`) and inline SVG on the web.
 - Web breakpoints (`sm`, `lg`, ...) are measured at the browser's 16px, not
@@ -184,42 +187,73 @@ auth on mobile and web; mobile photo + typed description + list; web list.
 - PROTOTYPE ad: a "Three for Free" challenge card (`ThreeForFree`) with a
   Details dialog (wording in shared `challenge.ts`). Nothing is saved; it
   only gauges interest. Picking what happens to each item and notifying
-  people belongs with keepsake wishes (Phase 4). Remove or make real later.
+  people belongs with keepsake wishes (Phase 3, step 6). Replaced by the real
+  challenge in step 7.
 
 Not yet: HEIC photos on the website outside Safari (Chrome/Edge can't decode
-  them), Android testing (only tested on iPhone so far). Sharing and keepsake wishes
-are Phase 4.
+  them), Android testing (only tested on iPhone so far).
 
-## Next: Phase 3 (billing)
+## Now: Phase 3 (prototype improvements: features and ease of use)
+
+Billing waits until the prototype is richer. One step at a time, each with
+its own short plan, app and website together unless noted.
+
+1. Done: removed the 120pt Expo Go dev-menu gap at the top of app screens.
+2. A read-only view page per item (photo, title, story, play button, and
+   whatever else is filled in); Edit is a separate button.
+3. Optional short title per item (shown on the grid, searchable) and "Add
+   details": original owner, roughly when, where it came from.
+4. Extra photos per item ("Add photos"), e.g. a maker's mark: own table.
+5. Who's telling it (a name on each recording) and recording prompts behind
+   a "Need ideas?" link.
+6. Keepsake wishes ("Add a wish"): who it goes to, what should happen to it
+   (pass on, keep in the family, donate, other), optional note. Only the
+   owner edits; only the owner sees until sharing decides otherwise.
+7. Three for Free for real: a guided flow to pick 3 treasures, record why,
+   set a wish for each, with progress ("2 of 3 done"). Replaces the mock ad.
+8. Larger text option (Normal / Large / Extra large) on app and website, on
+   top of the phone's or browser's own size.
+9. Family sharing, view-only: invite relatives by email to view the album,
+   photos and recordings (they sign up free). New tables and RLS so members
+   can read the owner's entries; signed URLs stay short-lived. Real invite
+   emails need an email provider (Supabase's built-in email is a few per
+   hour; Resend suggested). Decide then: who may see wishes (only the owner,
+   the named person, or the whole family), and whether relatives may add
+   their own recordings later.
+10. Notify the people named: optional "Let them know" on a wish emails that
+   person an invitation to see the item (uses step 9's email setup).
+
+Account deletion (when built) must also remove shares, wishes, extra photos
+and recordings.
+
+## Later: Phase 4 (billing)
 
 RevenueCat entitlements, Apple/Google in-app purchase, Stripe on web, paywall,
 and replacing the `hasActiveSubscription` stub with a real server-side check.
-Needs Apple Developer, Google Play Console, RevenueCat and Stripe accounts
-(the user sets these up).
+Notes from RevenueCat's docs (checked 2026-12-07; check again before building):
+- Mobile: `react-native-purchases` (+ `react-native-purchases-ui` for
+  paywalls) needs an EAS development build. Expo Go only runs a mock
+  "Preview API Mode", so real purchases need the Apple Developer Program.
+- Web: RevenueCat Web Billing (Stripe as the payment gateway) via
+  `@revenuecat/purchases-js`, `Purchases.configure({ apiKey, appUserId })`.
+- Use the Supabase user id as the RevenueCat app user id everywhere, so one
+  subscription unlocks app and website.
+- Server check: Edge Function calls RevenueCat's REST API with a secret key
+  (an Edge Function secret); webhooks can signal when to re-check.
+- RevenueCat is free under $2.5K monthly tracked revenue, then 1%.
+Decide first: what is free vs paid (e.g. voice transcription, or a number of
+free entries), price and period, trial. Needs Apple Developer, Google Play
+Console, RevenueCat and Stripe accounts (the user sets these up).
 Move Vercel to the Pro plan before charging anyone: Hobby is for
 non-commercial use only.
-
-## Later: Phase 4 (family sharing and keepsake wishes)
-
-The website's intro box already promises both, so build them after billing.
-
-- Family sharing: invite relatives by email to view an album (read-only to
-  start), so memories are "for all to see" in the family. Needs new tables
-  and RLS policies that let invited members read the owner's entries, photos
-  and recordings (signed URLs still short-lived). Decide whether viewers need
-  their own subscription.
-- Keepsake wishes: on each entry, record who it should pass to (a name and
-  optional note, maybe a linked family member) and show it on the entry and
-  in the grid. Wishes are sensitive: only the owner edits them; decide with
-  the user who may see them.
-- Account deletion (when built) must also remove shares and wishes.
 
 ## Out of scope for now
 
 Sign in with Apple/Google, account deletion (when built, it must remove photos
 AND voice recordings; recordings are personal data), push notifications, store
 submission, a privacy policy (must mention voice recordings and sharing). These come
-after Phase 3.
+after Phase 4 (billing), and before store submission: Apple requires in-app
+account deletion for apps with sign-up.
 
 ## How to work with me
 
