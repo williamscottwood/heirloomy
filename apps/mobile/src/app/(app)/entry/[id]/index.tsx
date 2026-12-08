@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } fro
 import { EntryDetailsList } from "../../../../EntryDetailsList";
 import { ImportanceNumber } from "../../../../ImportanceNumber";
 import { getEntry, type EntryWithPhoto } from "../../../../lib/entries";
+import { PhotoGallery } from "../../../../PhotoGallery";
 import { PlayAllButton } from "../../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../../RecordingsPlayer";
 import { AppButton, AppText, COLORS, FONT_SIZE } from "../../../../ui";
@@ -87,6 +88,8 @@ export default function EntryScreen() {
                 )}
                 <ImportanceNumber importance={entry.importance} style={styles.numberOnPhoto} />
               </View>
+
+              <PhotoGallery photos={entry.extraPhotos} />
 
               <View style={styles.descriptionRow}>
                 <AppText serif style={[styles.flex, styles.description]}>

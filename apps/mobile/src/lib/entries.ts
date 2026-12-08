@@ -1,12 +1,15 @@
 import {
+  addExtraPhotos,
   addTakesToEntry,
   countEntries,
   createEntry,
   deleteEntry,
+  deleteExtraPhoto,
   deleteRecording,
   getEntryWithPhoto,
   listEntriesWithPhotos,
   updateEntryDetails,
+  updatePhotoCaptions,
   validateDescription,
   type EntryInfo,
   type EntrySort,
@@ -38,6 +41,19 @@ async function toUploadableJpeg(uri: string): Promise<string> {
   return result.uri;
 }
 
+/** An extra photo picked on a screen, waiting to be saved: a local file and a caption. */
+export type PickedPhoto = { uri: string; caption: string };
+
+/** Shrinks picked photos to JPEGs ready to upload. */
+async function toExtraPhotos(photos: PickedPhoto[]) {
+  return Promise.all(
+    photos.map(async (photo) => ({
+      photo: await new File(await toUploadableJpeg(photo.uri)).arrayBuffer(),
+      caption: photo.caption,
+    })),
+  );
+}
+
 /** One voice take kept on the New entry screen, waiting to be saved. */
 /** `uri` is a temporary local copy, for playback before saving. */
 export type RecordedClip = { audio: ArrayBuffer; durationMs: number; uri: string };
@@ -60,6 +76,7 @@ export async function saveEntry(params: {
   importance: number | null;
   info: EntryInfo;
   clips: RecordedClip[];
+  extraPhotos: PickedPhoto[];
 }): Promise<void> {
   // Check the text before the slow photo conversion.
   const invalid = validateDescription(params.description);
@@ -68,6 +85,7 @@ export async function saveEntry(params: {
   }
   const jpegUri = await toUploadableJpeg(params.photoUri);
   const photo = await new File(jpegUri).arrayBuffer();
+  const extraPhotos = await toExtraPhotos(params.extraPhotos);
   await createEntry(supabase, {
     userId: params.userId,
     photo,
@@ -76,6 +94,7 @@ export async function saveEntry(params: {
     importance: params.importance,
     info: params.info,
     takes: toTakes(params.clips),
+    extraPhotos,
   });
 }
 
@@ -125,7 +144,37 @@ export function updateEntry(
   return updateEntryDetails(supabase, id, details);
 }
 
-/** Deletes the entry, its photo and its recordings. */
+/**
+ * Shrinks and saves extra photos for an existing entry, after the ones it
+ * already has. All or nothing. Throws an Error with a message that is safe
+ * to show the user.
+ */
+export async function addPhotosToEntry(params: {
+  userId: string;
+  entryId: string;
+  photos: PickedPhoto[];
+  firstPosition: number;
+}): Promise<void> {
+  if (params.photos.length === 0) return;
+  await addExtraPhotos(supabase, {
+    userId: params.userId,
+    entryId: params.entryId,
+    photos: await toExtraPhotos(params.photos),
+    firstPosition: params.firstPosition,
+  });
+}
+
+/** Saves changed captions of saved extra photos. */
+export function savePhotoCaptions(changes: { id: string; caption: string | null }[]): Promise<void> {
+  return updatePhotoCaptions(supabase, changes);
+}
+
+/** Removes one extra photo and its file. */
+export function removeExtraPhoto(photoId: string): Promise<void> {
+  return deleteExtraPhoto(supabase, photoId);
+}
+
+/** Deletes the entry, its photos and its recordings. */
 export function removeEntry(id: string): Promise<void> {
   return deleteEntry(supabase, id);
 }

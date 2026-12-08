@@ -16,6 +16,7 @@ import {
 
 import { useSession } from "../../ctx";
 import { DetailsFields, TitleField } from "../../EntryInfoFields";
+import { ExtraPhotosEditor, type PendingPhoto } from "../../ExtraPhotosEditor";
 import { ImportanceSlider } from "../../ImportanceSlider";
 import { saveEntry } from "../../lib/entries";
 import { PlayAllButton } from "../../PlayAllButton";
@@ -32,6 +33,7 @@ export default function NewEntry() {
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
   const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
+  const [extraPhotos, setExtraPhotos] = useState<PendingPhoto[]>([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [needsSettings, setNeedsSettings] = useState(false);
@@ -97,6 +99,7 @@ export default function NewEntry() {
         importance,
         info,
         clips: voice.clips,
+        extraPhotos,
       });
       router.back();
     } catch (error) {
@@ -151,6 +154,17 @@ export default function NewEntry() {
         <VoiceControls voice={voice} disabled={saving} firstLabel="Record description" />
 
         <DetailsFields info={info} onChange={setInfo} disabled={busy} />
+
+        <ExtraPhotosEditor
+          pending={extraPhotos}
+          onPendingChange={setExtraPhotos}
+          onMessage={(text) => {
+            setMessage(text);
+            setNeedsSettings(false);
+          }}
+          onPermissionProblem={(what, canAskAgain) => showPermissionProblem(what, canAskAgain)}
+          disabled={busy}
+        />
 
         <AppButton title={saving ? "Saving..." : "Save"} onPress={save} disabled={!canSave} />
         {saving && <ActivityIndicator />}

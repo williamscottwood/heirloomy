@@ -1,9 +1,12 @@
 import {
   EMPTY_ENTRY_INFO,
   MAX_DESCRIPTION_LENGTH,
+  cleanCaption,
   cleanEntryInfo,
+  nextPhotoPosition,
   nextRecordingPosition,
   type EntryInfo,
+  type ExtraPhotoWithUrl,
   type RecordingWithUrl,
 } from "@app/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -22,13 +25,17 @@ import {
 } from "react-native";
 
 import { DetailsFields, TitleField } from "../../../../EntryInfoFields";
+import { ExtraPhotosEditor, type PendingPhoto } from "../../../../ExtraPhotosEditor";
 import { ImportanceSlider } from "../../../../ImportanceSlider";
 import { useSession } from "../../../../ctx";
 import {
   addClipsToEntry,
+  addPhotosToEntry,
   getEntry,
   removeEntry,
+  removeExtraPhoto,
   removeRecording,
+  savePhotoCaptions,
   updateEntry,
   type EntryWithPhoto,
 } from "../../../../lib/entries";
@@ -46,6 +53,8 @@ export default function EditEntryScreen() {
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
   const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
+  const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [captions, setCaptions] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -106,6 +115,29 @@ export default function EditEntryScreen() {
         await updateEntry(id, { description, importance, ...cleaned });
         setEntry({ ...entry, description: description.trim(), importance, ...cleaned });
       }
+      // Extra photos next. Once added they're saved, so they leave the
+      // screen's list: tapping Save again after a later failure won't add
+      // them twice.
+      if (pendingPhotos.length > 0) {
+        await addPhotosToEntry({
+          userId: session.user.id,
+          entryId: id,
+          photos: pendingPhotos,
+          firstPosition: nextPhotoPosition(entry.extraPhotos),
+        });
+        setPendingPhotos([]);
+      }
+      const changes = captionChanges(entry.extraPhotos);
+      if (changes.length > 0) {
+        await savePhotoCaptions(changes);
+        setEntry((current) => current && {
+          ...current,
+          extraPhotos: current.extraPhotos.map((photo) => {
+            const change = changes.find((c) => c.id === photo.id);
+            return change ? { ...photo, caption: cleanCaption(change.caption) } : photo;
+          }),
+        });
+      }
       // New takes play after the ones already saved.
       const firstPosition = nextRecordingPosition(entry.recordings);
       await addClipsToEntry({ userId: session.user.id, entryId: id, clips: voice.clips, firstPosition });
@@ -116,6 +148,34 @@ export default function EditEntryScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Saved photos whose caption was changed on this screen. */
+  function captionChanges(saved: ExtraPhotoWithUrl[]) {
+    return saved.flatMap((photo) => {
+      const edited = captions[photo.id];
+      return edited !== undefined && cleanCaption(edited) !== photo.caption ? [{ id: photo.id, caption: edited }] : [];
+    });
+  }
+
+  async function doRemovePhoto(photo: ExtraPhotoWithUrl) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await removeExtraPhoto(photo.id);
+      setEntry((current) => current && { ...current, extraPhotos: current.extraPhotos.filter((p) => p.id !== photo.id) });
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirmRemovePhoto(photo: ExtraPhotoWithUrl) {
+    Alert.alert("Remove this photo?", "This can't be undone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => void doRemovePhoto(photo) },
+    ]);
   }
 
   /** True if the description, importance, title or details differ from what's saved. */
@@ -178,7 +238,10 @@ export default function EditEntryScreen() {
   }
 
   const working = busy || voice.status !== "idle";
-  const changed = (!!entry && detailsChanged(entry)) || voice.clips.length > 0;
+  const changed =
+    (!!entry && (detailsChanged(entry) || captionChanges(entry.extraPhotos).length > 0)) ||
+    pendingPhotos.length > 0 ||
+    voice.clips.length > 0;
   const canSave = changed && description.trim().length > 0 && !working;
 
   return (
@@ -224,6 +287,27 @@ export default function EditEntryScreen() {
             <VoiceControls voice={voice} disabled={busy} firstLabel="Add a recording" />
             {/* key: starts open when the loaded entry already has details. */}
             <DetailsFields key={entry.id} info={info} onChange={setInfo} disabled={working} />
+            <ExtraPhotosEditor
+              saved={entry.extraPhotos}
+              captions={captions}
+              onCaptionChange={(photoId, caption) => setCaptions((current) => ({ ...current, [photoId]: caption }))}
+              onRemoveSaved={confirmRemovePhoto}
+              pending={pendingPhotos}
+              onPendingChange={setPendingPhotos}
+              onMessage={(text) => {
+                setMessage(text);
+                setNeedsSettings(false);
+              }}
+              onPermissionProblem={(what, canAskAgain) => {
+                if (canAskAgain) {
+                  setMessage(`Allow access to your ${what} to continue.`);
+                } else {
+                  setMessage(`Access to your ${what} is turned off. Turn it on in Settings.`);
+                  setNeedsSettings(true);
+                }
+              }}
+              disabled={working}
+            />
             <AppButton title={busy ? "Working..." : "Save"} onPress={save} disabled={!canSave} />
             <AppButton title="Delete entry" color={COLORS.danger} onPress={confirmDelete} disabled={working} />
           </>
