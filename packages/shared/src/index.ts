@@ -6,3 +6,4 @@ export * from "./entries";
 export * from "./transcription";
 export * from "./importance";
 export * from "./challenge";
+export * from "./entry-info";

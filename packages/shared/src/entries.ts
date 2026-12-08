@@ -9,7 +9,8 @@ import {
   newPhotoFilename,
   photoPath,
 } from "./constants";
-import type { Entry, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
+import { cleanEntryInfo, validateEntryInfo } from "./entry-info";
+import type { Entry, EntryInfo, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
 import { DEFAULT_SORT, type EntrySort, type ImportanceFilter } from "./importance";
 import { isValidImportance, validateDescription, validateNewEntry } from "./validation";
 
@@ -30,7 +31,7 @@ type EntryRow = Entry & { entry_recordings: RecordingRow[] | null };
 // The entry's columns plus its recordings, fetched in the same request
 // (PostgREST follows the entry_recordings.entry_id foreign key).
 const ENTRY_SELECT =
-  "id, user_id, image_path, description, source, created_at, importance, entry_recordings(id, audio_path, duration_ms, position)";
+  "id, user_id, image_path, description, source, created_at, importance, title, original_owner, era, origin, entry_recordings(id, audio_path, duration_ms, position)";
 
 /** Signs many paths in one bucket at once; a failure just means no URLs. */
 async function signPaths(
@@ -91,14 +92,15 @@ export async function getEntryWithPhoto(
 }
 
 /**
- * Changes an entry's description and importance (null = not rated). The
- * photo, recordings and `source` stay as they are (an edited voice entry is
- * still "voice"). Throws an Error with a message that is safe to show the user.
+ * Changes an entry's description, importance (null = not rated), title and
+ * details (empty ones are saved as null). The photo, recordings and
+ * `source` stay as they are (an edited voice entry is still "voice").
+ * Throws an Error with a message that is safe to show the user.
  */
 export async function updateEntryDetails(
   client: AppSupabaseClient,
   id: string,
-  details: { description: string; importance: number | null },
+  details: { description: string; importance: number | null } & EntryInfo,
 ): Promise<void> {
   const invalid = validateDescription(details.description);
   if (invalid) {
@@ -107,9 +109,14 @@ export async function updateEntryDetails(
   if (!isValidImportance(details.importance)) {
     throw new Error("Choose an importance from 1 to 10.");
   }
+  const info = cleanEntryInfo(details);
+  const invalidInfo = validateEntryInfo(info);
+  if (invalidInfo) {
+    throw new Error(invalidInfo);
+  }
   const { data, error } = await client
     .from("entries")
-    .update({ description: details.description.trim(), importance: details.importance })
+    .update({ description: details.description.trim(), importance: details.importance, ...info })
     .eq("id", id)
     .select("id");
   if (error) {
@@ -346,6 +353,8 @@ export async function createEntry(
     source: EntrySource;
     /** 1 to 10, or null if not rated. */
     importance: number | null;
+    /** Title and details; empty ones are saved as null. */
+    info: EntryInfo;
     takes: NewTake[];
   },
 ): Promise<string> {
@@ -355,6 +364,7 @@ export async function createEntry(
     description: params.description.trim(),
     source: params.source,
     importance: params.importance,
+    ...cleanEntryInfo(params.info),
   };
   const invalid = validateNewEntry(entry);
   if (invalid) {

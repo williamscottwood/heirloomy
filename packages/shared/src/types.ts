@@ -1,7 +1,19 @@
 export type EntrySource = "typed" | "voice";
 
+/** An entry's optional words besides the description; null when not filled in. */
+export interface EntryInfo {
+  /** A short name, e.g. "Grandma Rose's teacup" (up to 80 characters) */
+  title: string | null;
+  /** Who it first belonged to */
+  original_owner: string | null;
+  /** Roughly when, in the user's own words, e.g. "the 1940s" */
+  era: string | null;
+  /** Where it came from */
+  origin: string | null;
+}
+
 /** A row in public.entries */
-export interface Entry {
+export interface Entry extends EntryInfo {
   id: string;
   user_id: string;
   image_path: string;
@@ -28,7 +40,7 @@ export interface EntryRecording {
 export type NewRecording = Pick<EntryRecording, "audio_path" | "duration_ms" | "position">;
 
 /** Fields the client supplies when creating an entry (user_id defaults to auth.uid()) */
-export interface NewEntry {
+export interface NewEntry extends EntryInfo {
   image_path: string;
   description: string;
   source: EntrySource;

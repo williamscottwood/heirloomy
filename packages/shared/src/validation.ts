@@ -1,3 +1,4 @@
+import { validateEntryInfo } from "./entry-info";
 import type { NewEntry } from "./types";
 
 export const MAX_DESCRIPTION_LENGTH = 2000;
@@ -26,7 +27,7 @@ export function validateNewEntry(entry: NewEntry): string | null {
   if (!isValidImportance(entry.importance)) {
     return "Choose an importance from 1 to 10.";
   }
-  return null;
+  return validateEntryInfo(entry);
 }
 
 export const MIN_IMPORTANCE = 1;
