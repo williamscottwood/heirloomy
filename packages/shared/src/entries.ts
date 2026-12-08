@@ -10,7 +10,8 @@ import {
   photoPath,
 } from "./constants";
 import { cleanEntryInfo, validateEntryInfo } from "./entry-info";
-import type { Entry, EntryInfo, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
+import { addExtraPhotos, type ExtraPhotoWithUrl, type NewExtraPhoto } from "./photos";
+import type { Entry, EntryInfo, EntryPhoto, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
 import { DEFAULT_SORT, type EntrySort, type ImportanceFilter } from "./importance";
 import { isValidImportance, validateDescription, validateNewEntry } from "./validation";
 
@@ -19,14 +20,20 @@ export type RecordingWithUrl = Pick<EntryRecording, "id" | "audio_path" | "durat
   audioUrl: string | null;
 };
 
-/** An entry with signed URLs for its photo and its recordings (in order). */
+/**
+ * An entry with signed URLs for its photo, its recordings and its extra
+ * photos (each in order). `extraPhotos` is only filled in for a single entry
+ * (getEntryWithPhoto); album lists leave it empty, as the grid doesn't show them.
+ */
 export type EntryWithPhoto = Entry & {
   photoUrl: string | null;
   recordings: RecordingWithUrl[];
+  extraPhotos: ExtraPhotoWithUrl[];
 };
 
 type RecordingRow = Omit<RecordingWithUrl, "audioUrl">;
-type EntryRow = Entry & { entry_recordings: RecordingRow[] | null };
+type ExtraPhotoRow = Omit<ExtraPhotoWithUrl, "url">;
+type EntryRow = Entry & { entry_recordings: RecordingRow[] | null; entry_photos?: ExtraPhotoRow[] | null };
 
 // The entry's columns plus its recordings, fetched in the same request
 // (PostgREST follows the entry_recordings.entry_id foreign key).
@@ -57,16 +64,20 @@ async function signPaths(
 /** Turns rows into entries with signed photo and audio URLs. */
 async function withMedia(client: AppSupabaseClient, rows: EntryRow[]): Promise<EntryWithPhoto[]> {
   const recordingPaths = rows.flatMap((row) => (row.entry_recordings ?? []).map((r) => r.audio_path));
+  const extraPaths = rows.flatMap((row) => (row.entry_photos ?? []).map((p) => p.image_path));
   const [photoUrls, audioUrls] = await Promise.all([
-    signPaths(client, PHOTO_BUCKET, rows.map((row) => row.image_path)),
+    signPaths(client, PHOTO_BUCKET, [...rows.map((row) => row.image_path), ...extraPaths]),
     signPaths(client, AUDIO_BUCKET, recordingPaths),
   ]);
-  return rows.map(({ entry_recordings, ...entry }) => ({
+  return rows.map(({ entry_recordings, entry_photos, ...entry }) => ({
     ...entry,
     photoUrl: photoUrls.get(entry.image_path) ?? null,
     recordings: [...(entry_recordings ?? [])]
       .sort((a, b) => a.position - b.position)
       .map((recording) => ({ ...recording, audioUrl: audioUrls.get(recording.audio_path) ?? null })),
+    extraPhotos: [...(entry_photos ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((photo) => ({ ...photo, url: photoUrls.get(photo.image_path) ?? null })),
   }));
 }
 
@@ -79,7 +90,11 @@ export async function getEntryWithPhoto(
   client: AppSupabaseClient,
   id: string,
 ): Promise<EntryWithPhoto | null> {
-  const { data, error } = await client.from("entries").select(ENTRY_SELECT).eq("id", id).maybeSingle();
+  const { data, error } = await client
+    .from("entries")
+    .select(`${ENTRY_SELECT}, entry_photos(id, image_path, caption, position)`)
+    .eq("id", id)
+    .maybeSingle();
   if (error) {
     throw new Error(`Loading the entry failed: ${error.message}`);
   }
@@ -222,7 +237,7 @@ export async function deleteRecording(client: AppSupabaseClient, recordingId: st
 }
 
 /**
- * Deletes an entry, then its photo and recordings. The rows go first (the
+ * Deletes an entry, then its photos and recordings. The rows go first (the
  * recording rows are removed with the entry by the database): if removing the
  * files then fails, the cost is unused files in storage rather than an entry
  * pointing at missing ones. File paths come from the rows themselves, not
@@ -238,6 +253,14 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
     throw new Error(`Deleting the entry failed: ${recordingError.message}`);
   }
   const recordings: Pick<EntryRecording, "audio_path">[] = recordingData ?? [];
+  const { data: photoData, error: photoError } = await client
+    .from("entry_photos")
+    .select("image_path")
+    .eq("entry_id", id);
+  if (photoError) {
+    throw new Error(`Deleting the entry failed: ${photoError.message}`);
+  }
+  const extraPhotos: Pick<EntryPhoto, "image_path">[] = photoData ?? [];
 
   const { data, error } = await client.from("entries").delete().eq("id", id).select("image_path");
   if (error) {
@@ -250,7 +273,9 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
 
   // Best effort; the entry is already gone, which is what the user sees.
   await Promise.all([
-    client.storage.from(PHOTO_BUCKET).remove(deleted.map((row) => row.image_path)),
+    client.storage
+      .from(PHOTO_BUCKET)
+      .remove([...deleted.map((row) => row.image_path), ...extraPhotos.map((row) => row.image_path)]),
     recordings.length > 0
       ? client.storage.from(AUDIO_BUCKET).remove(recordings.map((row) => row.audio_path))
       : Promise.resolve(),
@@ -356,6 +381,8 @@ export async function createEntry(
     /** Title and details; empty ones are saved as null. */
     info: EntryInfo;
     takes: NewTake[];
+    /** Extra photos (already shrunk JPEGs), shown under the main one. */
+    extraPhotos?: NewExtraPhoto[];
   },
 ): Promise<string> {
   const path = photoPath(params.userId, newPhotoFilename());
@@ -384,14 +411,23 @@ export async function createEntry(
     throw new Error(`Saving the entry failed: ${insertError?.message ?? "no entry returned"}`);
   }
 
+  let extraPaths: string[] = [];
   try {
+    extraPaths = await addExtraPhotos(client, {
+      userId: params.userId,
+      entryId: saved.id,
+      photos: params.extraPhotos ?? [],
+      firstPosition: 0,
+    });
     await addTakesToEntry(client, { userId: params.userId, entryId: saved.id, takes: params.takes, firstPosition: 0 });
   } catch (error) {
     // Undo the whole save so the user can simply try again. Done directly
     // (not via deleteEntry) so the cleanup can't fail for the same reason the
-    // save did. addTakesToEntry has already removed its own uploads.
+    // save did. addExtraPhotos and addTakesToEntry have already removed their
+    // own uploads if they failed; the extra photos are removed here if the
+    // recordings failed after them. Their rows go with the entry.
     await client.from("entries").delete().eq("id", saved.id);
-    await bucket.remove([path]);
+    await bucket.remove([path, ...extraPaths]);
     throw error;
   }
   return saved.id;

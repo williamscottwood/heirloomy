@@ -11,6 +11,14 @@ export function newPhotoFilename(): string {
   return `${Date.now()}-${random}.jpg`;
 }
 
+/**
+ * Storage path for an extra photo of an entry: <user_id>/<entry_id>/<filename>.
+ * RLS checks the first folder is the user's id.
+ */
+export function extraPhotoPath(userId: string, entryId: string, filename: string): string {
+  return `${userId}/${entryId}/${filename}`;
+}
+
 export const AUDIO_BUCKET = "entry-audio";
 
 /**

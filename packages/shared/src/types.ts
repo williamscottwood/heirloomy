@@ -36,6 +36,20 @@ export interface EntryRecording {
   created_at: string;
 }
 
+/** A row in public.entry_photos: an extra photo of an entry (the main one is entries.image_path) */
+export interface EntryPhoto {
+  id: string;
+  entry_id: string;
+  user_id: string;
+  /** Path in the private photo bucket: <user_id>/<entry_id>/<file>.jpg */
+  image_path: string;
+  /** Optional, up to 80 characters, e.g. "Maker's mark on the base" */
+  caption: string | null;
+  /** Display order within the entry, starting at 0 */
+  position: number;
+  created_at: string;
+}
+
 /** Fields the client supplies when linking an uploaded recording to an entry */
 export type NewRecording = Pick<EntryRecording, "audio_path" | "duration_ms" | "position">;
 
