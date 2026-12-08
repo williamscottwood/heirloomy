@@ -1,6 +1,7 @@
 import {
   FILTER_OPTIONS,
   SORT_OPTIONS,
+  countEntries,
   listEntriesWithPhotos,
   parseFilter,
   parseSort,
@@ -15,10 +16,12 @@ import { createClient } from "@/lib/supabase/server";
 
 import { AccountMenu } from "./account-menu";
 import { AutoSubmitSelect } from "./auto-submit-select";
-import { Intro, SiteFooter, SiteHeader } from "./album-header";
+import { SiteFooter, SiteHeader, TAGLINE } from "./album-header";
 import { PhotoFrame, Teacup } from "./heirlooms";
 import { ImportanceNumber } from "./importance-number";
 import { PlayAllButton } from "./play-all-button";
+import { SeeMoreText } from "./see-more";
+import { ThreeForFree } from "./three-for-free";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -28,8 +31,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <AccountMenu />
         </Suspense>
       </SiteHeader>
-      <main className="flex flex-1 flex-col items-center gap-8 px-6 py-8">
-        <Intro />
+      {/* Signed in, the long introduction (kept on the login page) gives way
+          to a compact row, so the photos start near the top of the screen. */}
+      <main className="flex flex-1 flex-col items-center gap-6 px-6 py-6">
         {/* Reads the session cookie and the ?q= search, which are request-time
             data, so it streams in behind a boundary. */}
         <Suspense fallback={<p className="text-muted">Loading...</p>}>
@@ -53,15 +57,38 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
 
   let entries: EntryWithPhoto[] = [];
   let error: string | null = null;
+  // The total is only a nice-to-have: if counting fails, the line is left out.
+  const totalPromise = countEntries(supabase).catch(() => null);
   try {
     entries = await listEntriesWithPhotos(supabase, { search, sort, filter });
   } catch (err) {
     error = err instanceof Error ? err.message : "Couldn't load entries.";
   }
+  const total = await totalPromise;
 
   return (
-    // Wide enough for three photos across; the controls stay a readable width.
-    <section className="flex flex-col gap-4 w-full max-w-6xl border-t border-line pt-6" aria-labelledby="your-heirlooms">
+    <>
+    {/* Compact top: how many heirlooms are saved, and the challenge card. */}
+    <section className="grid w-full max-w-6xl gap-4 lg:grid-cols-5 lg:items-center" aria-labelledby="album-count">
+      <div className="flex flex-col gap-1 lg:col-span-3">
+        <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Your family album</p>
+        <h1 id="album-count" className="font-serif text-3xl font-semibold leading-tight">
+          {total === null ? (
+            "Your heirlooms"
+          ) : (
+            <>
+              <span className="text-5xl text-accent">{total}</span>{" "}
+              {total === 1 ? "heirloom" : "heirlooms"} saved
+            </>
+          )}
+        </h1>
+        <p className="hidden sm:block font-serif text-lg leading-snug text-muted">{TAGLINE}</p>
+      </div>
+      <ThreeForFree className="lg:col-span-2" />
+    </section>
+
+    {/* Wide enough for three photos across; the controls stay a readable width. */}
+    <section className="flex flex-col gap-4 w-full max-w-6xl border-t border-line pt-4" aria-labelledby="your-heirlooms">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-wrap items-center gap-4">
           <h2 id="your-heirlooms" className="font-serif text-3xl font-semibold">
@@ -163,6 +190,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
         ))}
       </ul>
     </section>
+    </>
   );
 }
 
@@ -194,7 +222,7 @@ function EntryItem({ entry }: { entry: EntryWithPhoto }) {
         <PlayAllButton sources={recordingUrls} small className="absolute right-2 bottom-2" />
       </div>
       <div className="flex flex-col gap-2 px-1">
-        <p className="font-serif text-lg leading-snug line-clamp-3">{entry.description}</p>
+        <SeeMoreText text={entry.description} className="font-serif text-lg leading-snug" />
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm text-muted">{new Date(entry.created_at).toLocaleDateString()}</p>
           <Link href={`/entries/${entry.id}`} className="link text-sm">
