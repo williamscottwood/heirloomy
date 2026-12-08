@@ -52,15 +52,18 @@ export default function Home() {
   const [total, setTotal] = useState<number | null>(null);
   const [challenge, setChallenge] = useState({ picked: 0, done: 0 });
 
+  const userId = session?.user.id;
+
   const load = useCallback(async () => {
+    if (!userId) return;
     setLoading(true);
     setError(null);
     try {
       // The total is a nice-to-have: if counting fails, the line is left out.
-      const totalPromise = countAllEntries().catch(() => null);
+      const totalPromise = countAllEntries(userId).catch(() => null);
       // The challenge card shows "not started" if its progress fails to load.
       const challengePromise = loadChallenge().catch(() => null);
-      setEntries(await listEntries({ search: activeSearch, sort, filter }));
+      setEntries(await listEntries({ ownerId: userId, search: activeSearch, sort, filter }));
       setTotal(await totalPromise);
       const progress = await challengePromise;
       setChallenge({ picked: progress?.picks.length ?? 0, done: progress?.doneCount ?? 0 });
@@ -69,7 +72,7 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, [activeSearch, sort, filter]);
+  }, [userId, activeSearch, sort, filter]);
 
   function runSearch() {
     setActiveSearch(searchText.trim());

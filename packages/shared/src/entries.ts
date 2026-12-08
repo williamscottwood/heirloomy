@@ -103,7 +103,7 @@ export async function getEntryWithPhoto(
 ): Promise<EntryWithPhoto | null> {
   const { data, error } = await client
     .from("entries")
-    .select(`${ENTRY_SELECT}, entry_photos(id, image_path, caption, position), entry_wishes(action, recipient, note)`)
+    .select(`${ENTRY_SELECT}, entry_photos(id, image_path, caption, position), entry_wishes(action, recipient, note, family_can_see)`)
     .eq("id", id)
     .maybeSingle();
   if (error) {
@@ -301,9 +301,10 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
 }
 
 /**
- * The signed-in user's entries (newest first, or most important first), each with short-lived signed
- * URLs for its photo and recordings (the buckets are private). RLS limits rows
- * to the user's own. Works with any Supabase client: mobile's, or the web's
+ * One album's entries (`ownerId`: the user's own, or a family album shared
+ * with them), newest first or most important first, each with short-lived signed
+ * URLs for its photo and recordings (the buckets are private). RLS only
+ * returns albums the user may see. Works with any Supabase client: mobile's, or the web's
  * cookie-based server one.
  *
  * With `search`, only entries whose description matches are returned, via the
@@ -320,12 +321,14 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
  */
 export async function listEntriesWithPhotos(
   client: AppSupabaseClient,
-  options: { search?: string; sort?: EntrySort; filter?: ImportanceFilter } = {},
+  options: { ownerId: string; search?: string; sort?: EntrySort; filter?: ImportanceFilter },
 ): Promise<EntryWithPhoto[]> {
   const search = options.search?.trim();
-  let query = search
-    ? client.rpc("search_entries", { search }).select(ENTRY_SELECT)
-    : client.from("entries").select(ENTRY_SELECT);
+  // RLS also lets family members read albums shared with them, so the owner
+  // is always named: your own album never mixes in a relative's.
+  let query = (
+    search ? client.rpc("search_entries", { search }).select(ENTRY_SELECT) : client.from("entries").select(ENTRY_SELECT)
+  ).eq("user_id", options.ownerId);
   if (options.filter === "5" || options.filter === "8") {
     query = query.gte("importance", Number(options.filter));
   } else if (options.filter === "unrated") {
@@ -345,12 +348,15 @@ export async function listEntriesWithPhotos(
 }
 
 /**
- * How many entries the user has saved in total (RLS limits it to their own),
- * whatever search or filter is showing. Asks only for the count, no rows.
+ * How many entries are in one album (the user's own, or one shared with
+ * them), whatever search or filter is showing. Asks only for the count.
  * Throws an Error with a message that is safe to show the user.
  */
-export async function countEntries(client: AppSupabaseClient): Promise<number> {
-  const { count, error } = await client.from("entries").select("id", { count: "exact", head: true });
+export async function countEntries(client: AppSupabaseClient, ownerId: string): Promise<number> {
+  const { count, error } = await client
+    .from("entries")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", ownerId);
   if (error) {
     throw new Error(`Counting entries failed: ${error.message}`);
   }

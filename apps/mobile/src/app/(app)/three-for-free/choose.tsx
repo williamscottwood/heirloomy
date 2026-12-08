@@ -21,9 +21,12 @@ export default function ChooseTreasureScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const userId = session?.user.id;
+
   useEffect(() => {
+    if (!userId) return;
     let active = true;
-    Promise.all([listEntries({ sort: "importance" }), loadChallenge()])
+    Promise.all([listEntries({ ownerId: userId, sort: "importance" }), loadChallenge()])
       .then(([all, challenge]) => {
         if (!active) return;
         const pickedElsewhere = new Set(challenge.picks.filter((p) => p.slot !== slot).map((p) => p.entryId));
@@ -35,7 +38,7 @@ export default function ChooseTreasureScreen() {
     return () => {
       active = false;
     };
-  }, [slot]);
+  }, [slot, userId]);
 
   async function choose(entryId: string) {
     if (!slot || !session || saving) return;

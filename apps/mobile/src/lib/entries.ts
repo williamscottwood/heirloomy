@@ -136,9 +136,13 @@ export function addClipsToEntry(params: {
 export type { EntryWithPhoto } from "@app/shared";
 
 /** The signed-in user's entries with signed photo URLs, optionally filtered by a search (shared with the web app). */
-export function listEntries(
-  options: { search?: string; sort?: EntrySort; filter?: ImportanceFilter } = {},
-): Promise<EntryWithPhoto[]> {
+export function listEntries(options: {
+  /** Whose album: the user's own id, or a family album's owner. */
+  ownerId: string;
+  search?: string;
+  sort?: EntrySort;
+  filter?: ImportanceFilter;
+}): Promise<EntryWithPhoto[]> {
   return listEntriesWithPhotos(supabase, options);
 }
 
@@ -157,9 +161,9 @@ export function emptyChallengeSlot(slot: ChallengeSlot): Promise<void> {
   return removeChallengePick(supabase, slot);
 }
 
-/** How many entries the user has saved in total, whatever is showing. */
-export function countAllEntries(): Promise<number> {
-  return countEntries(supabase);
+/** How many entries are in an album in total, whatever is showing. */
+export function countAllEntries(ownerId: string): Promise<number> {
+  return countEntries(supabase, ownerId);
 }
 
 /** One entry with a signed photo URL, or null if it no longer exists. */

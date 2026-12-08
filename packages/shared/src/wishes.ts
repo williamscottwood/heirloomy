@@ -1,7 +1,8 @@
 /**
  * Keepsake wishes: what should happen to an heirloom one day, and who should
- * have it. At most one per entry, in entry_wishes; only the owner sees or
- * changes it (RLS). Shared by the app and the website.
+ * have it. At most one per entry, in entry_wishes; only the owner changes it,
+ * and family members of a shared album see it only when `family_can_see` is
+ * on (RLS). Shared by the app and the website.
  */
 import type { AppSupabaseClient } from "./client";
 
@@ -19,7 +20,18 @@ export const MAX_RECIPIENT_LENGTH = 120;
 export const MAX_WISH_NOTE_LENGTH = 500;
 
 /** A wish as the screens edit it and the database stores it. */
-export type Wish = { action: WishAction; recipient: string | null; note: string | null };
+export type Wish = {
+  action: WishAction;
+  recipient: string | null;
+  note: string | null;
+  /** Relatives the album is shared with may see it (off by default). */
+  family_can_see: boolean;
+};
+
+/** A new wish with the chosen action and nothing else filled in. */
+export function newWish(action: WishAction): Wish {
+  return { action, recipient: null, note: null, family_can_see: false };
+}
 
 function clean(value: string | null | undefined): string | null {
   const trimmed = (value ?? "").trim();
@@ -32,7 +44,12 @@ export function isWishAction(value: unknown): value is WishAction {
 
 /** Trims the text fields; empty means null. */
 export function cleanWish(wish: Wish): Wish {
-  return { action: wish.action, recipient: clean(wish.recipient), note: clean(wish.note) };
+  return {
+    action: wish.action,
+    recipient: clean(wish.recipient),
+    note: clean(wish.note),
+    family_can_see: wish.family_can_see === true,
+  };
 }
 
 /** Returns an error message for the user, or null if the wish is fine. */
@@ -57,12 +74,18 @@ export function validateWish(wish: Wish): string | null {
 export function parseWish(value: unknown): Wish | null | undefined {
   if (value === null) return null;
   if (!value || typeof value !== "object") return undefined;
-  const { action, recipient, note } = value as Record<string, unknown>;
+  const { action, recipient, note, family_can_see } = value as Record<string, unknown>;
   if (!isWishAction(action)) return undefined;
   for (const field of [recipient, note]) {
     if (field !== undefined && field !== null && typeof field !== "string") return undefined;
   }
-  return cleanWish({ action, recipient: (recipient as string | null) ?? null, note: (note as string | null) ?? null });
+  if (family_can_see !== undefined && typeof family_can_see !== "boolean") return undefined;
+  return cleanWish({
+    action,
+    recipient: (recipient as string | null) ?? null,
+    note: (note as string | null) ?? null,
+    family_can_see: family_can_see === true,
+  });
 }
 
 /** One line saying the wish, e.g. "Pass it on to Sarah". */
@@ -88,7 +111,12 @@ export function sameWish(a: Wish | null, b: Wish | null): boolean {
   if (!a || !b) return a === b;
   const x = cleanWish(a);
   const y = cleanWish(b);
-  return x.action === y.action && x.recipient === y.recipient && x.note === y.note;
+  return (
+    x.action === y.action &&
+    x.recipient === y.recipient &&
+    x.note === y.note &&
+    x.family_can_see === y.family_can_see
+  );
 }
 
 /**

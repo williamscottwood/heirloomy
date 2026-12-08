@@ -26,9 +26,17 @@ export function validateSpeaker(name: string | null): string | null {
  * this to the user's own recordings. Returns [] if they can't be loaded.
  */
 export async function listSpeakers(client: AppSupabaseClient, limit = 6): Promise<string[]> {
+  // Only the user's own recordings (family albums shared with them are
+  // readable too). The session is read locally, without a network request.
+  const { data: auth } = await client.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) {
+    return [];
+  }
   const { data, error } = await client
     .from("entry_recordings")
     .select("speaker")
+    .eq("user_id", userId)
     .not("speaker", "is", null)
     .order("created_at", { ascending: false })
     .limit(100);
