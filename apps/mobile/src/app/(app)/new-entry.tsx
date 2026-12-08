@@ -91,6 +91,7 @@ export default function NewEntry() {
         // Any take means some of the description came from voice; it stays
         // "voice" even if the user then edited the text.
         source: voice.clips.length > 0 ? "voice" : "typed",
+        importance: null,
         clips: voice.clips,
       });
       router.back();

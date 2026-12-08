@@ -40,7 +40,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      setEntries(await listEntries(activeSearch));
+      setEntries(await listEntries({ search: activeSearch }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't load entries.");
     } finally {

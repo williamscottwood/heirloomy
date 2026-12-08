@@ -21,7 +21,7 @@ import {
   getEntry,
   removeEntry,
   removeRecording,
-  updateDescription,
+  updateEntry,
   type EntryWithPhoto,
 } from "../../../lib/entries";
 import { PlayAllButton } from "../../../PlayAllButton";
@@ -89,7 +89,7 @@ export default function EntryScreen() {
       // The description first: if the recordings then fail, pressing Save
       // again only retries the recordings, so nothing is saved twice.
       if (description.trim() !== entry.description) {
-        await updateDescription(id, description);
+        await updateEntry(id, { description, importance: entry.importance });
         setEntry({ ...entry, description: description.trim() });
       }
       // New takes play after the ones already saved.

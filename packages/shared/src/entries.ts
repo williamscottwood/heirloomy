@@ -10,7 +10,8 @@ import {
   photoPath,
 } from "./constants";
 import type { Entry, EntryRecording, EntrySource, NewEntry, NewRecording } from "./types";
-import { validateDescription, validateNewEntry } from "./validation";
+import type { EntrySort, ImportanceFilter } from "./importance";
+import { isValidImportance, validateDescription, validateNewEntry } from "./validation";
 
 /** A saved voice recording with a short-lived signed URL for playback. */
 export type RecordingWithUrl = Pick<EntryRecording, "id" | "audio_path" | "duration_ms" | "position"> & {
@@ -29,7 +30,7 @@ type EntryRow = Entry & { entry_recordings: RecordingRow[] | null };
 // The entry's columns plus its recordings, fetched in the same request
 // (PostgREST follows the entry_recordings.entry_id foreign key).
 const ENTRY_SELECT =
-  "id, user_id, image_path, description, source, created_at, entry_recordings(id, audio_path, duration_ms, position)";
+  "id, user_id, image_path, description, source, created_at, importance, entry_recordings(id, audio_path, duration_ms, position)";
 
 /** Signs many paths in one bucket at once; a failure just means no URLs. */
 async function signPaths(
@@ -90,22 +91,25 @@ export async function getEntryWithPhoto(
 }
 
 /**
- * Changes an entry's description. The photo, recordings and `source` stay as
- * they are (an edited voice entry is still "voice"). Throws an Error with a
- * message that is safe to show the user.
+ * Changes an entry's description and importance (null = not rated). The
+ * photo, recordings and `source` stay as they are (an edited voice entry is
+ * still "voice"). Throws an Error with a message that is safe to show the user.
  */
-export async function updateEntryDescription(
+export async function updateEntryDetails(
   client: AppSupabaseClient,
   id: string,
-  description: string,
+  details: { description: string; importance: number | null },
 ): Promise<void> {
-  const invalid = validateDescription(description);
+  const invalid = validateDescription(details.description);
   if (invalid) {
     throw new Error(invalid);
   }
+  if (!isValidImportance(details.importance)) {
+    throw new Error("Choose an importance from 1 to 10.");
+  }
   const { data, error } = await client
     .from("entries")
-    .update({ description: description.trim() })
+    .update({ description: details.description.trim(), importance: details.importance })
     .eq("id", id)
     .select("id");
   if (error) {
@@ -247,7 +251,7 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
 }
 
 /**
- * The signed-in user's entries, newest first, each with short-lived signed
+ * The signed-in user's entries (newest first, or most important first), each with short-lived signed
  * URLs for its photo and recordings (the buckets are private). RLS limits rows
  * to the user's own. Works with any Supabase client: mobile's, or the web's
  * cookie-based server one.
@@ -258,16 +262,27 @@ export async function deleteEntry(client: AppSupabaseClient, id: string): Promis
  * "teacup"), any case, and Google-style "quoted phrases", -exclusions and
  * `or`. Raw user input is safe here: the function never fails on odd syntax.
  *
+ * `filter` keeps entries rated 5 and up, 8 and up, or not rated yet. Sorting
+ * by importance puts unrated entries last, newest first within a rating.
+ *
  * Throws an Error with a message that is safe to show the user.
  */
 export async function listEntriesWithPhotos(
   client: AppSupabaseClient,
-  options: { search?: string } = {},
+  options: { search?: string; sort?: EntrySort; filter?: ImportanceFilter } = {},
 ): Promise<EntryWithPhoto[]> {
   const search = options.search?.trim();
-  const query = search
+  let query = search
     ? client.rpc("search_entries", { search }).select(ENTRY_SELECT)
     : client.from("entries").select(ENTRY_SELECT);
+  if (options.filter === "5" || options.filter === "8") {
+    query = query.gte("importance", Number(options.filter));
+  } else if (options.filter === "unrated") {
+    query = query.is("importance", null);
+  }
+  if (options.sort === "importance") {
+    query = query.order("importance", { ascending: false, nullsFirst: false });
+  }
   const { data, error } = await query.order("created_at", { ascending: false });
   if (error) {
     throw new Error(`Loading entries failed: ${error.message}`);
@@ -315,6 +330,8 @@ export async function createEntry(
     photo: ArrayBuffer | Blob;
     description: string;
     source: EntrySource;
+    /** 1 to 10, or null if not rated. */
+    importance: number | null;
     takes: NewTake[];
   },
 ): Promise<string> {
@@ -323,6 +340,7 @@ export async function createEntry(
     image_path: path,
     description: params.description.trim(),
     source: params.source,
+    importance: params.importance,
   };
   const invalid = validateNewEntry(entry);
   if (invalid) {

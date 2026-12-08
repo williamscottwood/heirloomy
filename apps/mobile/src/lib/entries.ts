@@ -5,10 +5,12 @@ import {
   deleteRecording,
   getEntryWithPhoto,
   listEntriesWithPhotos,
-  updateEntryDescription,
+  updateEntryDetails,
   validateDescription,
+  type EntrySort,
   type EntrySource,
   type EntryWithPhoto,
+  type ImportanceFilter,
   type NewTake,
 } from "@app/shared";
 import { File } from "expo-file-system";
@@ -53,6 +55,7 @@ export async function saveEntry(params: {
   photoUri: string;
   description: string;
   source: EntrySource;
+  importance: number | null;
   clips: RecordedClip[];
 }): Promise<void> {
   // Check the text before the slow photo conversion.
@@ -67,6 +70,7 @@ export async function saveEntry(params: {
     photo,
     description: params.description,
     source: params.source,
+    importance: params.importance,
     takes: toTakes(params.clips),
   });
 }
@@ -93,8 +97,10 @@ export function addClipsToEntry(params: {
 export type { EntryWithPhoto } from "@app/shared";
 
 /** The signed-in user's entries with signed photo URLs, optionally filtered by a search (shared with the web app). */
-export function listEntries(search?: string): Promise<EntryWithPhoto[]> {
-  return listEntriesWithPhotos(supabase, { search });
+export function listEntries(
+  options: { search?: string; sort?: EntrySort; filter?: ImportanceFilter } = {},
+): Promise<EntryWithPhoto[]> {
+  return listEntriesWithPhotos(supabase, options);
 }
 
 /** One entry with a signed photo URL, or null if it no longer exists. */
@@ -102,8 +108,9 @@ export function getEntry(id: string): Promise<EntryWithPhoto | null> {
   return getEntryWithPhoto(supabase, id);
 }
 
-export function updateDescription(id: string, description: string): Promise<void> {
-  return updateEntryDescription(supabase, id, description);
+/** Saves an edited description and importance (null = not rated). */
+export function updateEntry(id: string, details: { description: string; importance: number | null }): Promise<void> {
+  return updateEntryDetails(supabase, id, details);
 }
 
 /** Deletes the entry, its photo and its recordings. */

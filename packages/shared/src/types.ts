@@ -8,6 +8,8 @@ export interface Entry {
   description: string;
   source: EntrySource;
   created_at: string;
+  /** How important it is to the family: 1 (not important) to 10 (a family treasure); null until rated */
+  importance: number | null;
 }
 
 /** A row in public.entry_recordings: one voice recording saved with an entry */
@@ -30,4 +32,5 @@ export interface NewEntry {
   image_path: string;
   description: string;
   source: EntrySource;
+  importance: number | null;
 }

@@ -23,5 +23,19 @@ export function validateNewEntry(entry: NewEntry): string | null {
   if (!entry.image_path) {
     return "Add a photo.";
   }
+  if (!isValidImportance(entry.importance)) {
+    return "Choose an importance from 1 to 10.";
+  }
   return null;
+}
+
+export const MIN_IMPORTANCE = 1;
+export const MAX_IMPORTANCE = 10;
+
+/** True for null (not rated) or a whole number from 1 to 10. */
+export function isValidImportance(value: unknown): value is number | null {
+  return (
+    value === null ||
+    (typeof value === "number" && Number.isInteger(value) && value >= MIN_IMPORTANCE && value <= MAX_IMPORTANCE)
+  );
 }
