@@ -7,7 +7,7 @@ import { ImportanceNumber } from "../../../../ImportanceNumber";
 import { getEntry, type EntryWithPhoto } from "../../../../lib/entries";
 import { PlayAllButton } from "../../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../../RecordingsPlayer";
-import { AppText, COLORS, FONT_SIZE } from "../../../../ui";
+import { AppButton, AppText, COLORS, FONT_SIZE } from "../../../../ui";
 
 /**
  * One heirloom, read-only: a calm screen to look and listen. Edit (top
@@ -45,23 +45,25 @@ export default function EntryScreen() {
   );
 
   const count = entry?.recordings.length ?? 0;
+  const openEdit = () => router.push({ pathname: "/entry/[id]/edit", params: { id } });
 
   return (
     <>
+      {/* Always present (not added after loading): iOS's native header can
+          miss a button that appears after the screen first shows. */}
       <Stack.Screen
         options={{
-          headerRight: entry
-            ? () => (
-                <Pressable
-                  onPress={() => router.push({ pathname: "/entry/[id]/edit", params: { id } })}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit this entry"
-                  hitSlop={12}
-                >
-                  <AppText style={styles.headerLink}>Edit</AppText>
-                </Pressable>
-              )
-            : undefined,
+          headerRight: () => (
+            <Pressable
+              onPress={openEdit}
+              disabled={!entry}
+              accessibilityRole="button"
+              accessibilityLabel="Edit this entry"
+              hitSlop={12}
+            >
+              <AppText style={styles.headerLink}>Edit</AppText>
+            </Pressable>
+          ),
         }}
       />
       {loading ? (
@@ -117,6 +119,9 @@ export default function EntryScreen() {
                 </Pressable>
               )}
               {showRecordings && <RecordingsPlayer recordings={entry.recordings} />}
+
+              {/* Easy to find, as well as the Edit link at the top right. */}
+              <AppButton title="Edit" onPress={openEdit} />
             </>
           )}
           {message && <AppText>{message}</AppText>}
