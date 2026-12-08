@@ -249,8 +249,12 @@ its own short plan, app and website together unless noted.
    wish. Those buttons open Edit (web `?from=challenge`, `&wish=open`),
    whose Save returns to the challenge. Home card shows "2 of 3 done".
    Shared code and wording in `challenge.ts`. Notifying people is step 10.
-8. Larger text option (Normal / Large / Extra large) on app and website, on
-   top of the phone's or browser's own size.
+8. Later (deferred 2026-12-08): larger text option (Normal / Large / Extra
+   large) on app and website, on top of the phone's or browser's own size.
+   Planned: saved per device (web localStorage applied by a tiny head script
+   before paint; app AsyncStorage), web base 125/144/163%, app text x1,
+   x1.15, x1.3 via `AppText`/`AppButton` and a new `AppTextInput`; shared
+   `text-size.ts`; a "Text size" link by Sign out (web) and on the app home.
 9. Family sharing, view-only: invite relatives by email to view the album,
    photos and recordings (they sign up free). New tables and RLS so members
    can read the owner's entries; signed URLs stay short-lived. Real invite
