@@ -67,6 +67,7 @@ async function EntryEditor({ params }: { params: PageProps<"/entries/[id]/edit">
         recordingUrls={entry.recordings.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))}
         importance={entry.importance}
         info={{ title: entry.title, original_owner: entry.original_owner, era: entry.era, origin: entry.origin }}
+        extraPhotos={entry.extraPhotos}
       >
         <p className="text-sm text-muted">
           {new Date(entry.created_at).toLocaleString()} · {entry.source}

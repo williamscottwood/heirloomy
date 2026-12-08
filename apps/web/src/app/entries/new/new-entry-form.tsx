@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 import { DetailsFields, TitleField } from "../../entry-info-fields";
+import { ExtraPhotosEditor, type PendingPhoto } from "../../extra-photos-editor";
 import { ImportanceSlider } from "../../importance-slider";
 import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
@@ -37,6 +38,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
   const [description, setDescription] = useState("");
   const [importance, setImportance] = useState<number | null>(null);
   const [info, setInfo] = useState<EntryInfo>(EMPTY_ENTRY_INFO);
+  const [extraPhotos, setExtraPhotos] = useState<PendingPhoto[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -82,6 +84,7 @@ export function NewEntryForm({ userId }: { userId: string }) {
           importance,
           info,
           takes: recorder.takes,
+          extraPhotos: extraPhotos.map((photo) => ({ photo: photo.jpeg, caption: photo.caption })),
         });
       } catch (error) {
         // Keep the photo, text and recordings so Save can be pressed again.
@@ -158,6 +161,8 @@ export function NewEntryForm({ userId }: { userId: string }) {
       <VoiceControls recorder={recorder} disabled={saving || preparing} firstLabel="Record description" />
 
       <DetailsFields info={info} onChange={setInfo} disabled={busy} />
+
+      <ExtraPhotosEditor pending={extraPhotos} onPendingChange={setExtraPhotos} onMessage={setMessage} disabled={busy} />
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <button type="submit" disabled={!canSave} className="btn flex-1">

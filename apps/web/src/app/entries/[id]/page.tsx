@@ -10,6 +10,7 @@ import { AccountMenu } from "../../account-menu";
 import { EntryDetailsList } from "../../entry-details-list";
 import { SiteFooter, SiteHeader } from "../../album-header";
 import { ImportanceNumber } from "../../importance-number";
+import { PhotoGallery } from "../../photo-gallery";
 import { PlayAllButton } from "../../play-all-button";
 import { Recordings } from "../../recordings";
 
@@ -72,6 +73,8 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
         )}
         <ImportanceNumber importance={entry.importance} className="absolute left-5 top-5" />
       </div>
+
+      <PhotoGallery photos={entry.extraPhotos} />
 
       <div className="flex items-start gap-4">
         <p className="flex-1 font-serif text-xl leading-relaxed whitespace-pre-line">{entry.description}</p>

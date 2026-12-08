@@ -2,17 +2,25 @@
 
 import {
   MAX_DESCRIPTION_LENGTH,
+  addExtraPhotos,
+  cleanCaption,
   cleanEntryInfo,
+  deleteExtraPhoto,
+  nextPhotoPosition,
   removeUploadedTakes,
+  updatePhotoCaptions,
   uploadTakes,
   type EntryInfo,
+  type ExtraPhotoWithUrl,
   type NewRecording,
 } from "@app/shared";
+import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 
 import { createClient } from "@/lib/supabase/client";
 
 import { DetailsFields, TitleField } from "../../entry-info-fields";
+import { ExtraPhotosEditor, type PendingPhoto } from "../../extra-photos-editor";
 import { ImportanceSlider } from "../../importance-slider";
 import { PlayAllButton } from "../../play-all-button";
 import { useBrowserRecorder } from "../../use-browser-recorder";
@@ -28,6 +36,7 @@ export function EntryForm({
   description: savedDescription,
   importance: savedImportance,
   info: savedInfo,
+  extraPhotos,
   recordingUrls,
   nextPosition,
   children,
@@ -38,6 +47,8 @@ export function EntryForm({
   importance: number | null;
   /** Title and details as saved. */
   info: EntryInfo;
+  /** Saved extra photos, in order. */
+  extraPhotos: ExtraPhotoWithUrl[];
   /** Signed URLs of the entry's recordings, in order; empty for typed entries. */
   recordingUrls: string[];
   /** Position for the first new recording, after the existing ones. */
@@ -48,6 +59,10 @@ export function EntryForm({
   const [description, setDescription] = useState(savedDescription);
   const [importance, setImportance] = useState(savedImportance);
   const [info, setInfo] = useState<EntryInfo>(savedInfo);
+  const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [removingPhoto, startRemovingPhoto] = useTransition();
+  const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
   const [deleteState, deleteAction, deleting] = useActionState(removeEntry.bind(null, id), initialState);
@@ -59,12 +74,49 @@ export function EntryForm({
     onMessage: setMessage,
   });
   const recording = recorder.status !== "idle";
-  const busy = saving || deleting || recording;
+  const busy = saving || deleting || recording || removingPhoto;
+
+  // Saved photos whose caption was changed on this page.
+  const captionChanges = extraPhotos.flatMap((photo) => {
+    const edited = captions[photo.id];
+    return edited !== undefined && cleanCaption(edited) !== photo.caption ? [{ id: photo.id, caption: edited }] : [];
+  });
+
+  function removeSavedPhoto(photo: ExtraPhotoWithUrl) {
+    if (!window.confirm("Remove this photo? This can't be undone.")) return;
+    setMessage(null);
+    startRemovingPhoto(async () => {
+      try {
+        await deleteExtraPhoto(createClient(), photo.id);
+        router.refresh(); // reload the page's saved photos
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "Removing the photo failed. Try again.");
+      }
+    });
+  }
 
   function save() {
     setMessage(null);
     startSaving(async () => {
       const supabase = createClient();
+      // Photos first. Once added they're saved, so they leave the page's
+      // list: pressing Save again after a later failure won't add them twice.
+      try {
+        if (pendingPhotos.length > 0) {
+          await addExtraPhotos(supabase, {
+            userId,
+            entryId: id,
+            photos: pendingPhotos.map((photo) => ({ photo: photo.jpeg, caption: photo.caption })),
+            firstPosition: nextPhotoPosition(extraPhotos),
+          });
+          pendingPhotos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+          setPendingPhotos([]);
+        }
+        await updatePhotoCaptions(supabase, captionChanges);
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "Saving the photos failed. Try again.");
+        return;
+      }
       let uploaded: NewRecording[] = [];
       try {
         uploaded = await uploadTakes(supabase, {
@@ -90,6 +142,8 @@ export function EntryForm({
     description.trim() !== savedDescription ||
     importance !== savedImportance ||
     JSON.stringify(cleanEntryInfo(info)) !== JSON.stringify(cleanEntryInfo(savedInfo)) ||
+    pendingPhotos.length > 0 ||
+    captionChanges.length > 0 ||
     recorder.takes.length > 0;
 
   return (
@@ -131,6 +185,17 @@ export function EntryForm({
         />
 
         <DetailsFields info={info} onChange={setInfo} disabled={busy} />
+
+        <ExtraPhotosEditor
+          saved={extraPhotos}
+          captions={captions}
+          onCaptionChange={(photoId, caption) => setCaptions((current) => ({ ...current, [photoId]: caption }))}
+          onRemoveSaved={removeSavedPhoto}
+          pending={pendingPhotos}
+          onPendingChange={setPendingPhotos}
+          onMessage={setMessage}
+          disabled={busy}
+        />
 
         <button type="submit" disabled={busy || !changed || !description.trim()} className="btn">
           {saving ? "Saving..." : "Save"}
