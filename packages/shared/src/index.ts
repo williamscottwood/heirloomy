@@ -11,3 +11,4 @@ export * from "./photos";
 export * from "./speakers";
 export * from "./wishes";
 export * from "./sharing";
+export * from "./memories";

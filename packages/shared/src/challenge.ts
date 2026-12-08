@@ -68,7 +68,8 @@ type PickEntry = {
     description: string;
     importance: number | null;
     image_path: string;
-    entry_recordings: { id: string }[] | null;
+    user_id: string;
+    entry_recordings: { added_by: string }[] | null;
     entry_wishes: { entry_id: string } | { entry_id: string }[] | null;
 };
 // A many-to-one embed comes back as one object; the untyped client calls it
@@ -91,7 +92,7 @@ export async function getChallenge(
   const { data, error } = await client
     .from("challenge_picks")
     .select(
-      "slot, entry_id, entries(title, description, importance, image_path, entry_recordings(id), entry_wishes(entry_id))",
+      "slot, entry_id, entries(title, description, importance, image_path, user_id, entry_recordings(added_by), entry_wishes(entry_id))",
     )
     .order("slot");
   if (error) {
@@ -114,7 +115,8 @@ export async function getChallenge(
   const picks = rows.flatMap((row): ChallengePick[] => {
     const entry = one(row.entries);
     if (!entry || !isChallengeSlot(row.slot)) return [];
-    const toldWhy = (entry.entry_recordings ?? []).length > 0;
+    // The owner's own voice: relatives' memories don't count.
+    const toldWhy = (entry.entry_recordings ?? []).some((r) => r.added_by === entry.user_id);
     const hasWish = one(entry.entry_wishes) !== null;
     return [
       {

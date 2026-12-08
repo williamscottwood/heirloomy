@@ -18,7 +18,10 @@ import { DEFAULT_SORT, type EntrySort, type ImportanceFilter } from "./importanc
 import { isValidImportance, validateDescription, validateNewEntry } from "./validation";
 
 /** A saved voice recording with a short-lived signed URL for playback. */
-export type RecordingWithUrl = Pick<EntryRecording, "id" | "audio_path" | "duration_ms" | "position" | "speaker"> & {
+export type RecordingWithUrl = Pick<
+  EntryRecording,
+  "id" | "audio_path" | "duration_ms" | "position" | "speaker" | "added_by" | "transcript" | "created_at"
+> & {
   audioUrl: string | null;
 };
 
@@ -48,7 +51,7 @@ type EntryRow = Entry & {
 // The entry's columns plus its recordings, fetched in the same request
 // (PostgREST follows the entry_recordings.entry_id foreign key).
 const ENTRY_SELECT =
-  "id, user_id, image_path, description, source, created_at, importance, title, original_owner, era, origin, entry_recordings(id, audio_path, duration_ms, position, speaker)";
+  "id, user_id, image_path, description, source, created_at, importance, title, original_owner, era, origin, entry_recordings(id, audio_path, duration_ms, position, speaker, added_by, transcript, created_at)";
 
 /** Signs many paths in one bucket at once; a failure just means no URLs. */
 async function signPaths(

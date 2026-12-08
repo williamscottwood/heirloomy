@@ -35,6 +35,13 @@ export interface EntryRecording {
   position: number;
   /** Who is telling the story, e.g. "Aunt Mary"; null if not given */
   speaker: string | null;
+  /**
+   * Who recorded it: the album owner (same as user_id), or a relative the
+   * album is shared with (a "family memory").
+   */
+  added_by: string;
+  /** A family memory's words (the owner's own words go in the description). */
+  transcript: string | null;
   created_at: string;
 }
 
@@ -53,7 +60,10 @@ export interface EntryPhoto {
 }
 
 /** Fields the client supplies when linking an uploaded recording to an entry */
-export type NewRecording = Pick<EntryRecording, "audio_path" | "duration_ms" | "position" | "speaker">;
+export type NewRecording = Pick<EntryRecording, "audio_path" | "duration_ms" | "position" | "speaker"> & {
+  /** Only for family memories. */
+  transcript?: string | null;
+};
 
 /** Fields the client supplies when creating an entry (user_id defaults to auth.uid()) */
 export interface NewEntry extends EntryInfo {
