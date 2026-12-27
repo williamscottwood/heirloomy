@@ -1,6 +1,7 @@
 // POST raw audio bytes (Content-Type: audio/*) with the user's session in the
 // Authorization header (supabase.functions.invoke does this). Returns
-// { text } or { error }. The audio is not stored.
+// { text } or { error }. The audio is not stored; only the clip's length is
+// logged against the user, for the admin page's cost estimates.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -52,6 +53,26 @@ function publishableKey(): string {
   return Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 }
 
+function secretKey(): string {
+  const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (keys) {
+    const parsed = JSON.parse(keys) as Record<string, string>;
+    if (parsed.default) return parsed.default;
+  }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+}
+
+/** Notes the clip's length. Never throws: the user's words come first. */
+async function logTranscription(userId: string, durationMs: number): Promise<void> {
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", secretKey());
+    const { error } = await admin.rpc("log_transcription", { for_user: userId, clip_ms: durationMs });
+    if (error) console.error("log_transcription failed", error.message);
+  } catch (err) {
+    console.error("log_transcription failed", String(err));
+  }
+}
+
 Deno.serve(async (req) => {
   const cors = corsHeaders(req);
   const reply = (body: Record<string, unknown>, status = 200) => json(body, status, cors);
@@ -99,7 +120,10 @@ Deno.serve(async (req) => {
 
   // 4. Transcribe.
   try {
-    const text = await transcribe(new Blob([audio], { type: contentType }));
+    const { text, durationMs } = await transcribe(new Blob([audio], { type: contentType }));
+    if (durationMs !== null) {
+      await logTranscription(userId, durationMs);
+    }
     return reply({ text });
   } catch (err) {
     console.error("transcribe failed", { userId, error: String(err) });

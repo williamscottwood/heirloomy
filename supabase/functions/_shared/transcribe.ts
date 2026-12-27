@@ -9,13 +9,21 @@ const DEEPGRAM_URL = "https://api.deepgram.com/v1/listen?model=nova-3&language=e
 export class TranscriptionError extends Error {}
 
 type DeepgramResponse = {
+  metadata?: { duration?: number };
   results?: {
     channels?: { alternatives?: { transcript?: string }[] }[];
   };
 };
 
-/** Turns an audio clip into text. Returns "" if no speech was detected. */
-export async function transcribe(audio: Blob): Promise<string> {
+export type Transcript = {
+  /** "" if no speech was detected. */
+  text: string;
+  /** Length of the clip as billed by the provider; null if it didn't say. */
+  durationMs: number | null;
+};
+
+/** Turns an audio clip into text. */
+export async function transcribe(audio: Blob): Promise<Transcript> {
   const apiKey = Deno.env.get("DEEPGRAM_API_KEY");
   if (!apiKey) {
     throw new TranscriptionError("DEEPGRAM_API_KEY secret is not set");
@@ -37,5 +45,9 @@ export async function transcribe(audio: Blob): Promise<string> {
   }
 
   const result = (await response.json()) as DeepgramResponse;
-  return result.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "";
+  const seconds = result.metadata?.duration;
+  return {
+    text: result.results?.channels?.[0]?.alternatives?.[0]?.transcript?.trim() ?? "",
+    durationMs: typeof seconds === "number" ? Math.round(seconds * 1000) : null,
+  };
 }
