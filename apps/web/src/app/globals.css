@@ -23,6 +23,10 @@
   --sun: #ffc94d;
   --sun-soft: #fff5da;
   --danger: #b3261e;
+  /* Chart fills: brighter than the text colours, told apart by colourblind
+     readers. Never used for text. */
+  --chart-1: #00917f;
+  --chart-2: #d9533b;
 }
 
 @theme inline {
@@ -37,6 +41,8 @@
   --color-coral: var(--coral);
   --color-coral-soft: var(--coral-soft);
   --color-sun: var(--sun);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --font-sans: var(--font-body);
   --font-display: var(--font-heading);
 }
