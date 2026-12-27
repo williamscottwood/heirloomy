@@ -12,3 +12,5 @@ export * from "./speakers";
 export * from "./wishes";
 export * from "./sharing";
 export * from "./memories";
+export * from "./activity";
+export * from "./admin";
