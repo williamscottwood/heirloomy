@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible, Lora } from "next/font/google";
+import { Atkinson_Hyperlegible, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 import { SITE_NAME, TAGLINE } from "./album-header";
 
-// Lora: a warm, classic serif for headings and captions.
-const heading = Lora({
+// Plus Jakarta Sans: a clean, friendly modern face for headings.
+const heading = Plus_Jakarta_Sans({
   variable: "--font-heading",
   subsets: ["latin"],
 });

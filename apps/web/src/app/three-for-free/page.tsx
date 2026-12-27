@@ -68,7 +68,7 @@ async function Slots() {
   return (
     <>
       {doneCount >= 3 ? (
-        <p className="font-serif text-xl font-semibold text-accent">{THREE_FOR_FREE.finished}</p>
+        <p className="font-display text-xl font-bold text-accent">{THREE_FOR_FREE.finished}</p>
       ) : (
         <ProgressMarks done={doneCount} />
       )}
@@ -76,8 +76,8 @@ async function Slots() {
         {CHALLENGE_SLOTS.map((slot) => {
           const pick = picks.find((p) => p.slot === slot);
           return (
-            <li key={slot} className="print flex flex-col gap-3 p-4">
-              <h2 className="font-serif text-2xl font-semibold">
+            <li key={slot} className="card flex flex-col gap-3 p-4">
+              <h2 className="font-display text-2xl font-bold">
                 <span className="text-accent">{slot}.</span> {SLOT_NAMES[slot]}
               </h2>
               {pick ? <FilledSlot pick={pick} /> : <EmptySlot slot={slot} />}
@@ -115,13 +115,13 @@ function FilledSlot({ pick }: { pick: ChallengePick }) {
       <Link href={`/entries/${pick.entryId}`} className="relative block">
         {pick.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={pick.photoUrl} alt={pick.title ?? pick.description} className="print-photo aspect-square w-full object-cover" />
+          <img src={pick.photoUrl} alt={pick.title ?? pick.description} className="card-photo aspect-square w-full object-cover" />
         ) : (
-          <div className="print-photo aspect-square w-full" />
+          <div className="card-photo aspect-square w-full" />
         )}
         <ImportanceNumber importance={pick.importance} className="absolute left-2 top-2" />
       </Link>
-      <p className="font-serif text-lg font-semibold leading-snug line-clamp-2">{pick.title ?? pick.description}</p>
+      <p className="font-display text-lg font-bold leading-snug line-clamp-2">{pick.title ?? pick.description}</p>
       <ul className="flex flex-col gap-2">
         <Check done={pick.toldWhy} doneText={CHALLENGE_CHECKS.toldWhy.done} todoText={CHALLENGE_CHECKS.toldWhy.todo} href={edit} />
         <Check

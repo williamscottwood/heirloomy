@@ -183,7 +183,7 @@ export function EntryForm({
             required
             readOnly={busy}
             rows={4}
-            className="input font-serif text-xl leading-relaxed flex-1"
+            className="input text-xl leading-relaxed flex-1"
           />
           <PlayAllButton
             sources={[...recordingUrls, ...recorder.takes.map((take) => take.url)]}

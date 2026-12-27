@@ -14,7 +14,7 @@ export function EntryDetailsList({ info, className = "" }: { info: EntryInfo; cl
       {filled.map((field) => (
         <div key={field.key} className="flex flex-wrap gap-x-2">
           <dt className="text-muted">{field.short}:</dt>
-          <dd className="font-serif">{field.value}</dd>
+          <dd>{field.value}</dd>
         </div>
       ))}
     </dl>

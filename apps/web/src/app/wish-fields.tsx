@@ -32,7 +32,7 @@ export function WishFields({
 
   return (
     <fieldset className="flex flex-col gap-3 border-l-4 border-accent pl-4">
-      <legend className="font-serif text-xl font-semibold">Your wish for it</legend>
+      <legend className="font-display text-xl font-bold">Your wish for it</legend>
       <div className="flex flex-col gap-2" role="radiogroup" aria-label="What should happen to it?">
         <span className="text-muted">What should happen to it one day?</span>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -82,7 +82,7 @@ export function WishFields({
               maxLength={MAX_WISH_NOTE_LENGTH}
               readOnly={disabled}
               rows={2}
-              className="input font-serif"
+              className="input"
             />
           </label>
           <label className="flex items-start gap-3">

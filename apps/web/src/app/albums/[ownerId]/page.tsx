@@ -63,12 +63,12 @@ async function FamilyAlbum({ params }: { params: PageProps<"/albums/[ownerId]">[
         <Link href="/" className="link self-start">
           ← Back to your own album
         </Link>
-        <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Shared with you</p>
-        <h1 id="album-title" className="font-serif text-4xl font-semibold leading-tight">
+        <p className="font-bold text-coral">Shared with you</p>
+        <h1 id="album-title" className="font-display text-4xl font-bold leading-tight">
           {albumTitle(album.ownerName)}
         </h1>
         {total !== null && (
-          <p className="font-serif text-xl text-muted">
+          <p className="text-xl text-muted">
             {total} {total === 1 ? "heirloom" : "heirlooms"}, most important first
           </p>
         )}
@@ -79,7 +79,7 @@ async function FamilyAlbum({ params }: { params: PageProps<"/albums/[ownerId]">[
         {!error && entries.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
             <PhotoFrame className="h-24 w-24 text-accent" />
-            <p className="font-serif text-xl text-ink">Nothing here yet</p>
+            <p className="text-xl text-ink">Nothing here yet</p>
             <p>{album.ownerName} hasn&rsquo;t saved any heirlooms yet.</p>
           </div>
         )}

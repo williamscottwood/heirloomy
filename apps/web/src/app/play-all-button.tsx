@@ -84,7 +84,7 @@ export function PlayAllButton({
       disabled={disabled}
       aria-label={playing ? "Stop voice recording" : "Play voice recording"}
       title={playing ? "Stop" : "Play voice recording"}
-      className={`btn rounded-full p-0 ${small ? "w-12 h-12 ring-2 ring-print shadow-md" : "w-16 h-16"}`}
+      className={`btn rounded-full p-0 ${small ? "w-12 h-12 ring-2 ring-surface shadow-md" : "w-16 h-16"}`}
     >
       {playing ? <StopIcon small={small} /> : <SpeakerIcon small={small} />}
     </button>

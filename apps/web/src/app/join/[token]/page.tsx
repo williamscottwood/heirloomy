@@ -124,7 +124,7 @@ async function Invite({ params }: { params: PageProps<"/join/[token]">["params"]
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="print flex w-full max-w-xl flex-col gap-4 border-t-4 border-t-accent p-6">
+    <div className="card flex w-full max-w-xl flex-col gap-4 p-6">
       <PhotoFrame className="h-16 w-16 text-accent" />
       {children}
     </div>

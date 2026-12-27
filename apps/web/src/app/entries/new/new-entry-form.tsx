@@ -121,7 +121,7 @@ export function NewEntryForm({ userId, pickSlot }: { userId: string; pickSlot: C
       }}
       className="flex flex-col gap-3 w-full max-w-2xl"
     >
-      {/* The photo: a print-style preview, or a large button to choose one. */}
+      {/* The photo: a preview on a card, or a large button to choose one. */}
       <input
         ref={fileInput}
         id="photo"
@@ -133,9 +133,9 @@ export function NewEntryForm({ userId, pickSlot }: { userId: string; pickSlot: C
       />
       {photo ? (
         <div className="flex flex-col gap-3">
-          <div className="print">
+          <div className="card">
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview (blob: URL), not a served image */}
-            <img src={photo.previewUrl} alt="The photo you chose" className="print-photo max-h-[55vh] object-contain" />
+            <img src={photo.previewUrl} alt="The photo you chose" className="card-photo max-h-[55vh] object-contain" />
           </div>
           <label htmlFor="photo" className={`btn btn-secondary self-start ${busy ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
             <CameraIcon />
@@ -145,7 +145,7 @@ export function NewEntryForm({ userId, pickSlot }: { userId: string; pickSlot: C
       ) : (
         <label
           htmlFor="photo"
-          className={`print flex flex-col items-center justify-center gap-3 py-10 text-center ${busy ? "opacity-60" : "cursor-pointer hover:bg-paper"}`}
+          className={`card flex flex-col items-center justify-center gap-3 py-10 text-center ${busy ? "opacity-60" : "cursor-pointer hover:bg-page"}`}
         >
           <span className="text-accent">
             <CameraIcon />
@@ -169,7 +169,7 @@ export function NewEntryForm({ userId, pickSlot }: { userId: string; pickSlot: C
           required
           readOnly={busy}
           rows={4}
-          className="input font-serif text-xl leading-relaxed flex-1"
+          className="input text-xl leading-relaxed flex-1"
         />
         <PlayAllButton sources={recorder.takes.map((take) => take.url)} disabled={busy} />
       </div>

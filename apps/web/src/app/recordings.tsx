@@ -27,7 +27,7 @@ export function Recordings({
   }
   return (
     <section className="flex flex-col gap-2" aria-label="Voice recordings">
-      <p className="font-serif text-muted">
+      <p className="text-muted">
         {recordings.length === 1 ? "Voice recording" : `${recordings.length} voice recordings`}
       </p>
       <ol className="flex flex-col gap-2">
@@ -39,7 +39,7 @@ export function Recordings({
                 <SpeakerNameEditor entryId={entryId} recordingId={recording.id} speaker={recording.speaker} />
               </span>
             ) : (
-              recording.speaker && <span className="basis-full font-serif">Told by {recording.speaker}</span>
+              recording.speaker && <span className="basis-full">Told by {recording.speaker}</span>
             )}
             {recordings.length > 1 && <span className="text-sm text-muted w-6">{index + 1}.</span>}
             {recording.audioUrl ? (
@@ -55,7 +55,7 @@ export function Recordings({
             )}
             <span className="text-sm text-muted">{formatDuration(recording.duration_ms)}</span>
             {recording.transcript && (
-              <span className="basis-full font-serif italic text-muted">Family memory: {recording.transcript}</span>
+              <span className="basis-full italic text-muted">Family memory: {recording.transcript}</span>
             )}
             {entryId && (
               <DeleteRecordingButton

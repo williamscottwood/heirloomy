@@ -31,7 +31,7 @@ export function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
             <button
               type="button"
               onClick={() => open(at)}
-              className="print block p-1 hover:opacity-90"
+              className="card block p-1 hover:opacity-90"
               aria-label={`Open photo ${at + 1} of ${photos.length}${photo.caption ? `: ${photo.caption}` : ""}`}
             >
               {photo.url ? (
@@ -48,7 +48,7 @@ export function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
       <dialog
         ref={dialogRef}
         aria-label="Photo"
-        className="m-auto w-[min(56rem,calc(100%-2rem))] rounded border border-line bg-print p-0 text-ink shadow-xl backdrop:bg-ink/70"
+        className="m-auto w-[min(56rem,calc(100%-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-ink/70"
         onClick={(event) => {
           // A click on the dim backdrop (outside the box) closes it too.
           if (event.target === event.currentTarget) event.currentTarget.close();
@@ -65,7 +65,7 @@ export function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
           ) : (
             <div className="h-64 bg-line" />
           )}
-          <p className="font-serif text-lg min-h-7">{current?.caption}</p>
+          <p className="text-lg min-h-7">{current?.caption}</p>
           <div className="flex flex-wrap items-center justify-between gap-3">
             {photos.length > 1 ? (
               <div className="flex items-center gap-3">

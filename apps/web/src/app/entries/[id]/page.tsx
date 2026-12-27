@@ -86,14 +86,14 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
         )}
       </div>
 
-      {entry.title && <h1 className="font-serif text-3xl font-semibold leading-tight">{entry.title}</h1>}
+      {entry.title && <h1 className="font-display text-3xl font-bold leading-tight">{entry.title}</h1>}
 
-      <div className="print relative">
+      <div className="card relative">
         {entry.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={entry.photoUrl} alt={entry.title ?? entry.description} className="print-photo max-h-[65vh]" />
+          <img src={entry.photoUrl} alt={entry.title ?? entry.description} className="card-photo max-h-[65vh]" />
         ) : (
-          <div className="print-photo h-64" />
+          <div className="card-photo h-64" />
         )}
         <ImportanceNumber importance={entry.importance} className="absolute left-5 top-5" />
       </div>
@@ -101,7 +101,7 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
       <PhotoGallery photos={entry.extraPhotos} />
 
       <div className="flex items-start gap-4">
-        <p className="flex-1 font-serif text-xl leading-relaxed whitespace-pre-line">{entry.description}</p>
+        <p className="flex-1 text-xl leading-relaxed whitespace-pre-line">{entry.description}</p>
         <PlayAllButton sources={recordingUrls} />
       </div>
 

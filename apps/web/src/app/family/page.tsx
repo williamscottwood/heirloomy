@@ -78,7 +78,7 @@ async function Family() {
       {error && <p className="text-red-800">{error}</p>}
 
       <section className="flex flex-col gap-3" aria-labelledby="can-view">
-        <h2 id="can-view" className="font-serif text-2xl font-semibold">
+        <h2 id="can-view" className="font-display text-2xl font-bold">
           Who can see your album
         </h2>
         {members.length === 0 ? (
@@ -108,7 +108,7 @@ async function Family() {
 
       {invites.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="open-invites">
-          <h2 id="open-invites" className="font-serif text-2xl font-semibold">
+          <h2 id="open-invites" className="font-display text-2xl font-bold">
             Invites not used yet
           </h2>
           <ul className="flex flex-col divide-y divide-line border-y border-line">

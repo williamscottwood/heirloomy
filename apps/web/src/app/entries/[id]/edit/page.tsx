@@ -66,13 +66,13 @@ async function EntryEditor({
         ← Back without saving
       </Link>
       {entry.photoUrl ? (
-        <div className="print">
+        <div className="card">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={entry.photoUrl} alt={entry.description} className="print-photo max-h-[60vh]" />
+          <img src={entry.photoUrl} alt={entry.description} className="card-photo max-h-[60vh]" />
         </div>
       ) : (
-        <div className="print">
-          <div className="print-photo h-64" />
+        <div className="card">
+          <div className="card-photo h-64" />
         </div>
       )}
       <EntryForm

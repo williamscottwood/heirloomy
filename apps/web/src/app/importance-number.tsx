@@ -1,10 +1,10 @@
 import { importanceFontSize, importanceTier, type ImportanceTier } from "@app/shared";
 
-// Quiet ratings stay readable but low-key; treasures stand out in deep red.
+// Quiet ratings stay readable but low-key; treasures stand out in sunny yellow.
 const TIER_CLASSES: Record<ImportanceTier, string> = {
-  quiet: "bg-print/90 text-muted border border-line font-semibold",
-  middle: "bg-print text-ink border-2 border-ink/50 font-bold",
-  treasure: "bg-accent text-print border-2 border-print font-bold shadow-md",
+  quiet: "bg-surface/90 text-muted border border-line font-semibold",
+  middle: "bg-accent-soft text-accent-dark border-2 border-surface font-bold",
+  treasure: "bg-sun text-ink border-2 border-surface font-bold shadow-md",
 };
 
 /**
@@ -33,7 +33,7 @@ export function ImportanceNumber({
       role="img"
       aria-label={`Importance ${importance} of 10`}
       title={`Importance ${importance} of 10`}
-      className={`inline-flex items-center justify-center rounded-full font-serif leading-none ${TIER_CLASSES[importanceTier(importance)]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full font-display leading-none ${TIER_CLASSES[importanceTier(importance)]} ${className}`}
       style={{ fontSize, minWidth: Math.round(fontSize * 1.8), height: Math.round(fontSize * 1.8) }}
     >
       {importance}

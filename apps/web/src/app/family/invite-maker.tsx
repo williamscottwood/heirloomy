@@ -29,7 +29,7 @@ export function InviteMaker({ savedOwnerName }: { savedOwnerName: string | null 
   if (link) {
     return (
       <div className="flex flex-col gap-3 border-l-4 border-accent pl-4">
-        <p className="font-serif text-xl font-semibold">Your invite link is ready</p>
+        <p className="font-display text-xl font-bold">Your invite link is ready</p>
         <p>
           Send it to {inviteeName.trim() || "your relative"} by email or text. It works once, for{" "}
           {INVITE_LIFETIME_TEXT}.

@@ -25,19 +25,19 @@ export function FamilyMemories({
   }
   return (
     <section className="flex flex-col gap-3" aria-labelledby="family-memories">
-      <h2 id="family-memories" className="font-serif text-2xl font-semibold">
+      <h2 id="family-memories" className="font-display text-2xl font-bold">
         Family memories
       </h2>
       <ul className="flex flex-col gap-3">
         {memories.map((memory) => (
-          <li key={memory.id} className="print flex flex-col gap-2 border-l-4 border-l-accent p-4">
+          <li key={memory.id} className="card flex flex-col gap-2 p-4">
             <div className="flex items-start gap-3">
               <div className="flex flex-1 flex-col gap-1">
-                <p className="font-serif text-lg font-semibold">
+                <p className="font-display text-lg font-bold">
                   {memory.speaker ? `Told by ${memory.speaker}` : "A family memory"}
                 </p>
                 {memory.transcript && (
-                  <p className="font-serif italic leading-relaxed whitespace-pre-line">{memory.transcript}</p>
+                  <p className="italic leading-relaxed whitespace-pre-line">{memory.transcript}</p>
                 )}
                 <p className="text-sm text-muted">{new Date(memory.created_at).toLocaleDateString()}</p>
               </div>

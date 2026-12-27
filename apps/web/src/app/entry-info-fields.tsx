@@ -32,7 +32,7 @@ export function TitleField({
         placeholder={TITLE_PLACEHOLDER}
         maxLength={MAX_TITLE_LENGTH}
         readOnly={disabled}
-        className="input font-serif text-xl"
+        className="input text-xl"
       />
     </label>
   );

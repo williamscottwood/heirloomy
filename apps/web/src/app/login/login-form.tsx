@@ -20,7 +20,7 @@ export function LoginForm({ next = null }: { next?: string | null }) {
       className="mt-2 flex flex-col gap-3 border-t border-line pt-5"
       aria-labelledby="sign-in"
     >
-      <h2 id="sign-in" className="font-serif text-xl font-semibold">
+      <h2 id="sign-in" className="font-display text-xl font-bold">
         {next ? "Sign in, or create a free account, to see the album shared with you" : "Sign in to your album"}
       </h2>
       {next && <input type="hidden" name="next" value={next} />}

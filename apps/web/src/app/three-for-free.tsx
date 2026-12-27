@@ -4,7 +4,7 @@ import { THREE_FOR_FREE } from "@app/shared";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { CameoBrooch } from "./heirlooms";
+import { CameoBrooch, HeirloomTile } from "./heirlooms";
 
 /**
  * The "Three for Free" challenge card on the home page: how far along it is
@@ -31,7 +31,7 @@ export function ThreeForFree({
 
   return (
     <aside
-      className={`print relative flex items-center gap-4 border-t-4 border-t-accent p-4 pr-12 ${className}`}
+      className={`card card-sun relative flex items-center gap-4 p-4 pr-12 ${className}`}
       aria-labelledby="three-for-free-title"
     >
       <button
@@ -44,10 +44,10 @@ export function ThreeForFree({
           <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
         </svg>
       </button>
-      <CameoBrooch className="w-12 h-12 shrink-0 text-accent" />
+      <HeirloomTile Drawing={CameoBrooch} tone="sun" />
       <div className="flex flex-col items-start gap-1">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Challenge</p>
-        <h2 id="three-for-free-title" className="font-serif text-xl font-semibold leading-tight">
+        <p className="font-bold text-coral">Challenge</p>
+        <h2 id="three-for-free-title" className="font-display text-xl font-bold leading-tight">
           {THREE_FOR_FREE.title}
         </h2>
         {done >= 3 ? (
@@ -72,16 +72,16 @@ export function ThreeForFree({
       <dialog
         ref={dialogRef}
         aria-labelledby="three-for-free-dialog-title"
-        className="m-auto w-[min(36rem,calc(100%-2rem))] rounded border border-line bg-print p-0 text-ink shadow-xl backdrop:bg-ink/50"
+        className="m-auto w-[min(36rem,calc(100%-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-ink/50"
         onClick={(event) => {
           // A click on the dim backdrop (outside the box) closes it too.
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
       >
-        <div className="flex flex-col gap-4 border-t-4 border-t-accent p-6">
+        <div className="flex flex-col gap-4 p-6">
           <div className="flex items-center gap-3">
-            <CameoBrooch className="w-10 h-10 shrink-0 text-accent" />
-            <h2 id="three-for-free-dialog-title" className="font-serif text-2xl font-semibold">
+            <HeirloomTile Drawing={CameoBrooch} tone="sun" />
+            <h2 id="three-for-free-dialog-title" className="font-display text-2xl font-bold">
               The {THREE_FOR_FREE.title} challenge
             </h2>
           </div>

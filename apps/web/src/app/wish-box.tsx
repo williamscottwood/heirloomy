@@ -12,11 +12,11 @@ export function WishBox({ wish, ownerView = true }: { wish: Wish | null; ownerVi
   return (
     <section
       aria-label={ownerView ? "Your wish for it" : "Their wish for it"}
-      className="print flex flex-col gap-1 border-l-4 border-l-accent p-4"
+      className="card card-coral flex flex-col gap-1 p-4"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Wish</p>
-      <p className="font-serif text-xl">{describeWish(wish)}</p>
-      {wish.note && <p className="font-serif italic text-muted whitespace-pre-line">{wish.note}</p>}
+      <p className="font-bold text-coral">Wish</p>
+      <p className="text-xl">{describeWish(wish)}</p>
+      {wish.note && <p className="italic text-muted whitespace-pre-line">{wish.note}</p>}
       {ownerView && (
         <p className="pt-1 text-sm text-muted">
           {wish.family_can_see ? "Family you share with can see this wish." : "Only you can see this wish."}

@@ -27,7 +27,7 @@ export function ImportanceSlider({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor="importance" className="font-serif text-xl font-semibold">
+        <label htmlFor="importance" className="font-display text-xl font-bold">
           How important is this to your family?
         </label>
         {value === null ? (

@@ -82,18 +82,18 @@ async function Choices({ searchParams }: { searchParams: PageProps<"/three-for-f
             <form action={chooseForChallenge.bind(null, slot, entry.id)} className="h-full">
               <button
                 type="submit"
-                className="print flex h-full w-full flex-col gap-2 p-3 text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+                className="card flex h-full w-full flex-col gap-2 p-3 text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span className="relative block w-full">
                   {entry.photoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={entry.photoUrl} alt="" className="print-photo aspect-square w-full object-cover" />
+                    <img src={entry.photoUrl} alt="" className="card-photo aspect-square w-full object-cover" />
                   ) : (
-                    <span className="print-photo block aspect-square w-full" />
+                    <span className="card-photo block aspect-square w-full" />
                   )}
                   <ImportanceNumber importance={entry.importance} className="absolute left-2 top-2" />
                 </span>
-                <span className="font-serif text-lg font-semibold leading-snug line-clamp-2">
+                <span className="font-display text-lg font-bold leading-snug line-clamp-2">
                   {entry.title ?? entry.description}
                 </span>
               </button>

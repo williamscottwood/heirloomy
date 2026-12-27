@@ -1,31 +1,44 @@
 @import "tailwindcss";
 
 /*
- * "Family album" theme: warm cream paper, sepia ink, burgundy accents,
- * serif headings, photos shown as bordered prints. Colours are chosen for
- * strong contrast (ink on paper is about 12:1, muted text about 6:1).
+ * A bright, modern look: near-white page, white cards, navy text, teal for
+ * buttons and links, with coral and sunny yellow as highlights. Contrast is
+ * high: ink on page 14:1, muted 6.7:1, teal and coral on white over 5:1.
+ * Yellow is only ever a background, with ink on top (about 10:1).
  */
 :root {
-  --paper: #f6efdf;
-  --print: #fffdf7;
-  --ink: #33251a;
-  --muted: #64503f;
-  --line: #d8c7a5;
-  --accent: #7a2e2e;
-  --accent-dark: #5e2121;
-  --accent-soft: #e9d3c4;
-  --danger: #8b1c1c;
+  --page: #f6fafb;
+  --surface: #ffffff;
+  --ink: #17263c;
+  --muted: #4a5a70;
+  --line: #d6e1e7;
+  --field: #75879a; /* text box borders: over 3:1 on white */
+  --photo: #e6eef2;
+  --accent: #0b6b68;
+  --accent-dark: #084f4d;
+  --accent-soft: #ddf1ef;
+  --coral: #c2412d;
+  --coral-soft: #fdeae5;
+  --coral-line: #f3c3b8;
+  --sun: #ffc94d;
+  --sun-soft: #fff5da;
+  --danger: #b3261e;
 }
 
 @theme inline {
-  --color-paper: var(--paper);
-  --color-print: var(--print);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-accent-dark: var(--accent-dark);
+  --color-accent-soft: var(--accent-soft);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-sun: var(--sun);
   --font-sans: var(--font-body);
-  --font-serif: var(--font-heading);
+  --font-display: var(--font-heading);
 }
 
 /* Larger base size for an older audience. Tailwind sizes are in rem, so all
@@ -35,10 +48,7 @@ html {
 }
 
 body {
-  background-color: var(--paper);
-  /* A very faint vignette, like the edge of an old album page. */
-  background-image: radial-gradient(ellipse at center, transparent 55%, rgb(120 90 50 / 0.07) 100%);
-  background-attachment: fixed;
+  background-color: var(--page);
   color: var(--ink);
 }
 
@@ -50,9 +60,9 @@ body {
     gap: 0.5rem;
     padding: 0.55rem 1.25rem;
     border: 2px solid var(--accent);
-    border-radius: 0.375rem;
+    border-radius: 0.75rem;
     background: var(--accent);
-    color: var(--print);
+    color: var(--surface);
     font-weight: 700;
     cursor: pointer;
     transition: background-color 120ms;
@@ -79,7 +89,7 @@ body {
     border-color: var(--danger);
   }
   .btn-danger:hover:not(:disabled) {
-    background: #f3dcd6;
+    background: var(--coral-soft);
     border-color: var(--danger);
   }
   .btn:focus-visible,
@@ -92,9 +102,9 @@ body {
   .input {
     width: 100%;
     padding: 0.55rem 0.8rem;
-    border: 2px solid var(--line);
-    border-radius: 0.375rem;
-    background: var(--print);
+    border: 2px solid var(--field);
+    border-radius: 0.75rem;
+    background: var(--surface);
     color: var(--ink);
   }
   .input::placeholder {
@@ -113,19 +123,32 @@ body {
     color: var(--accent-dark);
   }
 
-  /* A photo print: white border, deeper at the bottom, with a soft shadow. */
-  .print {
-    background: var(--print);
-    padding: 0.9rem 0.9rem 1.4rem;
+  /* A white card with soft corners. The tinted ones mark special boxes. */
+  .card {
+    background: var(--surface);
+    padding: 0.9rem;
     border: 1px solid var(--line);
-    border-radius: 3px;
-    box-shadow:
-      0 1px 2px rgb(51 37 26 / 0.08),
-      0 10px 24px -14px rgb(51 37 26 / 0.45);
+    border-radius: 1rem;
+    box-shadow: 0 8px 24px -18px rgb(23 38 60 / 0.4);
   }
-  .print-photo {
+  .card-sun {
+    background: var(--sun-soft);
+    border-color: var(--sun);
+  }
+  .card-coral {
+    background: var(--coral-soft);
+    border-color: var(--coral-line);
+  }
+  .card-teal {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--surface);
+  }
+
+  .card-photo {
     width: 100%;
-    background: #ece2cc;
+    border-radius: 0.6rem;
+    background: var(--photo);
     object-fit: contain;
   }
 
@@ -147,12 +170,12 @@ body {
   .importance-slider::-webkit-slider-runnable-track {
     height: 0.5rem;
     border-radius: 999px;
-    background: linear-gradient(to right, var(--line), var(--accent));
+    background: linear-gradient(to right, var(--accent-soft), var(--accent));
   }
   .importance-slider::-moz-range-track {
     height: 0.5rem;
     border-radius: 999px;
-    background: linear-gradient(to right, var(--line), var(--accent));
+    background: linear-gradient(to right, var(--accent-soft), var(--accent));
   }
   .importance-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -161,23 +184,23 @@ body {
     margin-top: -0.75rem;
     border-radius: 999px;
     background: var(--accent);
-    border: 3px solid var(--print);
-    box-shadow: 0 1px 4px rgb(51 37 26 / 0.5);
+    border: 3px solid var(--surface);
+    box-shadow: 0 1px 4px rgb(23 38 60 / 0.4);
   }
   .importance-slider::-moz-range-thumb {
     width: 2rem;
     height: 2rem;
     border-radius: 999px;
     background: var(--accent);
-    border: 3px solid var(--print);
-    box-shadow: 0 1px 4px rgb(51 37 26 / 0.5);
+    border: 3px solid var(--surface);
+    box-shadow: 0 1px 4px rgb(23 38 60 / 0.4);
   }
   .importance-slider[data-unrated]::-webkit-slider-thumb {
-    background: var(--print);
+    background: var(--surface);
     border-color: var(--muted);
   }
   .importance-slider[data-unrated]::-moz-range-thumb {
-    background: var(--print);
+    background: var(--surface);
     border-color: var(--muted);
   }
 }

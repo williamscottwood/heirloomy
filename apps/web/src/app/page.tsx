@@ -76,8 +76,8 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
     {/* Compact top: how many heirlooms are saved, and the challenge card. */}
     <section className="grid w-full max-w-6xl gap-4 lg:grid-cols-5 lg:items-center" aria-labelledby="album-count">
       <div className="flex flex-col gap-1 lg:col-span-3">
-        <p className="text-sm font-bold uppercase tracking-[0.2em] text-accent">Your family album</p>
-        <h1 id="album-count" className="font-serif text-3xl font-semibold leading-tight">
+        <p className="font-bold text-coral">Your family album</p>
+        <h1 id="album-count" className="font-display text-3xl font-bold leading-tight">
           {total === null ? (
             "Your heirlooms"
           ) : (
@@ -87,7 +87,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
             </>
           )}
         </h1>
-        <p className="hidden sm:block font-serif text-lg leading-snug text-muted">{TAGLINE}</p>
+        <p className="hidden sm:block text-lg leading-snug text-muted">{TAGLINE}</p>
         <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <Link href="/family" className="link">
             Share with family
@@ -111,7 +111,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
     <section className="flex flex-col gap-4 w-full max-w-6xl border-t border-line pt-4" aria-labelledby="your-heirlooms">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-wrap items-center gap-4">
-          <h2 id="your-heirlooms" className="font-serif text-3xl font-semibold">
+          <h2 id="your-heirlooms" className="font-display text-3xl font-bold">
             Your heirlooms
           </h2>
           <Link href="/entries/new" className="btn">
@@ -181,7 +181,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
       {!error && narrowed && entries.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
           <Teacup className="w-24 h-24 text-accent" />
-          <p className="font-serif text-xl text-ink">Nothing found</p>
+          <p className="text-xl text-ink">Nothing found</p>
           <p>
             {search
               ? "Try a different word, or check the spelling."
@@ -194,7 +194,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
       {!error && !narrowed && entries.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-8 text-center text-muted">
           <PhotoFrame className="w-24 h-24 text-accent" />
-          <p className="font-serif text-xl text-ink">Your album is empty</p>
+          <p className="text-xl text-ink">Your album is empty</p>
           <p>
             Press <strong className="text-ink">Add an heirloom</strong> to add your first photo, or take one
             with the mobile app.
@@ -202,7 +202,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
         </div>
       )}
 
-      {/* Three prints per row on a computer screen; two, then one, on
+      {/* Three cards per row on a computer screen; two, then one, on
           narrower screens so the photos never get too small to see. */}
       <ul className="grid w-full gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry) => (

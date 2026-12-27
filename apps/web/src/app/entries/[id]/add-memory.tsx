@@ -87,7 +87,7 @@ function MemoryRecorder({
 
   return (
     <section className="flex flex-col gap-3 border-l-4 border-accent pl-4" aria-labelledby="add-memory-title">
-      <h2 id="add-memory-title" className="font-serif text-xl font-semibold">
+      <h2 id="add-memory-title" className="font-display text-xl font-bold">
         Your memory of it
       </h2>
       <p className="text-muted">
@@ -109,7 +109,7 @@ function MemoryRecorder({
               maxLength={MAX_MEMORY_TRANSCRIPT_LENGTH}
               rows={3}
               readOnly={saving}
-              className="input font-serif"
+              className="input"
             />
           </label>
         </div>

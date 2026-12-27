@@ -146,7 +146,7 @@ function PhotoRow({
 }) {
   return (
     <li className="flex items-start gap-3">
-      <div className="print shrink-0 p-1">
+      <div className="card shrink-0 p-1">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element -- a local preview or a short-lived signed URL
           <img src={src} alt="" className="h-20 w-20 object-cover" />

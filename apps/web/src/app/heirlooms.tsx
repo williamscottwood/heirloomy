@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 /*
  * Small line drawings of common family heirlooms, drawn in code so there are
@@ -117,45 +117,28 @@ export function Quilt(props: IconProps) {
   );
 }
 
-/** A thin ornamental divider, for under headings. */
-export function Flourish({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 200 16"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M4 8 H84 M116 8 H196" />
-      <path d="M100 2 L106 8 L100 14 L94 8 Z" fill="currentColor" fillOpacity={0.25} />
-      <circle cx="89" cy="8" r="1.8" fill="currentColor" stroke="none" />
-      <circle cx="111" cy="8" r="1.8" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
+/** Cheerful tile colours for the drawings; the lines stay clear on each. */
+const TILE_TONES = {
+  teal: "bg-accent-soft text-accent",
+  coral: "bg-coral-soft text-coral",
+  sun: "bg-sun text-ink",
+} as const;
 
-const HEIRLOOMS = [
-  { name: "Pocket watch", Drawing: PocketWatch },
-  { name: "Cameo brooch", Drawing: CameoBrooch },
-  { name: "Teacup", Drawing: Teacup },
-  { name: "Camera", Drawing: VintageCamera },
-  { name: "Portrait", Drawing: PhotoFrame },
-  { name: "Quilt", Drawing: Quilt },
-] as const;
+export type TileTone = keyof typeof TILE_TONES;
 
-/** A row of all the heirlooms with small captions, e.g. for the login page. */
-export function HeirloomRow() {
+/** An heirloom drawing on a rounded, coloured tile. `className` sets its size. */
+export function HeirloomTile({
+  Drawing,
+  tone,
+  className = "w-14 h-14",
+}: {
+  Drawing: (props: IconProps) => ReactNode;
+  tone: TileTone;
+  className?: string;
+}) {
   return (
-    <ul className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-muted" aria-hidden="true">
-      {HEIRLOOMS.map(({ name, Drawing }) => (
-        <li key={name} className="flex flex-col items-center gap-1">
-          <Drawing className="w-14 h-14" />
-          <span className="font-serif text-sm">{name}</span>
-        </li>
-      ))}
-    </ul>
+    <span className={`flex shrink-0 items-center justify-center rounded-2xl p-2.5 ${TILE_TONES[tone]} ${className}`}>
+      <Drawing className="h-full w-full" />
+    </span>
   );
 }

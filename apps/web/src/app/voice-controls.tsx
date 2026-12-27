@@ -142,7 +142,7 @@ function SpeakerAndIdeas({ recorder, disabled }: { recorder: BrowserRecorder; di
       )}
 
       {ideasOpen && (
-        <ul className="flex flex-col gap-1 border-l-4 border-line pl-4 font-serif text-lg">
+        <ul className="flex flex-col gap-1 border-l-4 border-line pl-4 text-lg">
           {RECORDING_PROMPTS.map((prompt) => (
             <li key={prompt}>{prompt}</li>
           ))}
