@@ -40,8 +40,8 @@ export function ThreeForFree({
         <View style={[styles.closeBar, styles.closeBarA]} />
         <View style={[styles.closeBar, styles.closeBarB]} />
       </Pressable>
-      <AppText style={styles.eyebrow}>CHALLENGE</AppText>
-      <AppText serif style={styles.title}>
+      <AppText style={styles.eyebrow}>Challenge</AppText>
+      <AppText style={styles.title}>
         {THREE_FOR_FREE.title}
       </AppText>
       {done >= 3 ? (
@@ -65,7 +65,7 @@ export function ThreeForFree({
         <View style={styles.backdrop}>
           <View style={styles.dialog} accessibilityViewIsModal>
             <ScrollView contentContainerStyle={styles.dialogContent}>
-              <AppText serif style={styles.dialogTitle} accessibilityRole="header">
+              <AppText style={styles.dialogTitle} accessibilityRole="header">
                 The {THREE_FOR_FREE.title} challenge
               </AppText>
               <AppText>{THREE_FOR_FREE.intro}</AppText>
@@ -106,12 +106,10 @@ const styles = StyleSheet.create({
     gap: 2,
     padding: 12,
     paddingRight: 48,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.sunSoft,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    borderTopWidth: 4,
-    borderTopColor: COLORS.accent,
-    borderRadius: 3,
+    borderColor: COLORS.sun,
+    borderRadius: 12,
   },
   close: {
     position: "absolute",
@@ -127,24 +125,22 @@ const styles = StyleSheet.create({
   closeBarA: { transform: [{ rotate: "45deg" }] },
   closeBarB: { transform: [{ rotate: "-45deg" }] },
   pressed: { opacity: 0.5 },
-  eyebrow: { fontSize: 14, fontWeight: "700", letterSpacing: 2, color: COLORS.accent },
-  title: { fontSize: FONT_SIZE.title, fontWeight: "600" },
+  eyebrow: { fontSize: FONT_SIZE.small, fontWeight: "700", color: COLORS.coral },
+  title: { fontSize: FONT_SIZE.title, fontWeight: "700" },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   backdrop: {
     flex: 1,
     justifyContent: "center",
     padding: 20,
-    backgroundColor: "rgba(51, 37, 26, 0.55)",
+    backgroundColor: "rgba(23, 38, 60, 0.55)",
   },
   dialog: {
     maxHeight: "90%",
-    backgroundColor: COLORS.print,
-    borderRadius: 6,
-    borderTopWidth: 4,
-    borderTopColor: COLORS.accent,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
   },
   dialogContent: { gap: 12, padding: 20 },
-  dialogTitle: { fontSize: 24, fontWeight: "600" },
+  dialogTitle: { fontSize: 24, fontWeight: "700" },
   step: { flexDirection: "row", gap: 8 },
   stepNumber: { fontWeight: "700", color: COLORS.accent },
   flex: { flex: 1 },

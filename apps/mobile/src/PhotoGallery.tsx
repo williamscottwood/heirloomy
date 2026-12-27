@@ -49,7 +49,7 @@ export function PhotoGallery({ photos }: { photos: GalleryPhoto[] }) {
               <View style={[styles.large, styles.missing]} />
             )}
             {!!current?.caption && (
-              <AppText serif style={styles.caption}>
+              <AppText style={styles.caption}>
                 {current.caption}
               </AppText>
             )}
@@ -80,15 +80,15 @@ const styles = StyleSheet.create({
   strip: { gap: 10, paddingVertical: 2 },
   thumbFrame: {
     padding: 3,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.line,
-    borderRadius: 3,
+    borderRadius: 12,
   },
   thumb: { width: 80, height: 80, backgroundColor: COLORS.photoBackground },
   missing: { backgroundColor: COLORS.line },
   pressed: { opacity: 0.6 },
-  viewer: { flex: 1, backgroundColor: COLORS.paper },
+  viewer: { flex: 1, backgroundColor: COLORS.page },
   viewerBody: { flex: 1, padding: 12, gap: 10, justifyContent: "center" },
   large: { width: "100%", flex: 1 },
   caption: { fontSize: 22, textAlign: "center" },

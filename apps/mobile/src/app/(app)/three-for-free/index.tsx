@@ -78,7 +78,7 @@ export default function ThreeForFreeScreen() {
     >
       <AppText>{THREE_FOR_FREE.pageIntro}</AppText>
       {doneCount >= 3 ? (
-        <AppText serif style={styles.finished}>
+        <AppText style={styles.finished}>
           {THREE_FOR_FREE.finished}
         </AppText>
       ) : (
@@ -90,8 +90,8 @@ export default function ThreeForFreeScreen() {
           const pick = challenge.picks.find((p) => p.slot === slot);
           return (
             <View key={slot} style={styles.slot}>
-              <AppText serif style={styles.slotTitle} accessibilityRole="header">
-                <AppText serif style={styles.slotNumber}>
+              <AppText style={styles.slotTitle} accessibilityRole="header">
+                <AppText style={styles.slotNumber}>
                   {slot}.
                 </AppText>{" "}
                 {SLOT_NAMES[slot]}
@@ -152,7 +152,7 @@ function FilledSlot({
           )}
           <ImportanceNumber importance={pick.importance} smallest={12} largest={20} style={styles.number} />
         </View>
-        <AppText serif style={styles.pickTitle} numberOfLines={3}>
+        <AppText style={styles.pickTitle} numberOfLines={3}>
           {pick.title ?? pick.description}
         </AppText>
       </Pressable>
@@ -193,25 +193,25 @@ function Check({
 
 const styles = StyleSheet.create({
   container: { gap: 14, padding: 16, paddingBottom: 40 },
-  finished: { fontSize: FONT_SIZE.title, fontWeight: "600", color: COLORS.accent },
+  finished: { fontSize: FONT_SIZE.title, fontWeight: "700", color: COLORS.accent },
   error: { color: COLORS.danger },
   slot: {
     gap: 10,
     padding: 12,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.line,
-    borderRadius: 3,
+    borderRadius: 12,
   },
-  slotTitle: { fontSize: FONT_SIZE.title, fontWeight: "600" },
-  slotNumber: { fontSize: FONT_SIZE.title, fontWeight: "600", color: COLORS.accent },
+  slotTitle: { fontSize: FONT_SIZE.title, fontWeight: "700" },
+  slotNumber: { fontSize: FONT_SIZE.title, fontWeight: "700", color: COLORS.accent },
   empty: {
     gap: 12,
     padding: 12,
     borderWidth: 2,
     borderStyle: "dashed",
     borderColor: COLORS.line,
-    borderRadius: 3,
+    borderRadius: 12,
   },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   smallLink: { color: COLORS.accent, textDecorationLine: "underline", fontSize: FONT_SIZE.small },
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   photo: { width: 110, height: 110, backgroundColor: COLORS.photoBackground, borderWidth: 1, borderColor: COLORS.line },
   photoMissing: { borderStyle: "dashed" },
   number: { position: "absolute", left: 4, top: 4 },
-  pickTitle: { flex: 1, fontSize: FONT_SIZE.title, fontWeight: "600" },
+  pickTitle: { flex: 1, fontSize: FONT_SIZE.title, fontWeight: "700" },
   check: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   tick: { width: 24, height: 24 },
   tickBar: { position: "absolute", height: 4, borderRadius: 2, backgroundColor: COLORS.accent },

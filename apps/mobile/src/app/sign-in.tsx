@@ -34,7 +34,7 @@ export default function SignIn() {
 
   return (
     <View style={styles.container}>
-      <AppText serif muted style={styles.tagline}>
+      <AppText muted style={styles.tagline}>
         The stories behind the things we keep, told in the voices of the people who kept them.
       </AppText>
       <TextInput

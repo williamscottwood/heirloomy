@@ -9,7 +9,7 @@ import {
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { AppText, COLORS, SERIF, inputStyle } from "./ui";
+import { AppText, COLORS, inputStyle } from "./ui";
 
 type FieldProps = { info: EntryInfo; onChange: (info: EntryInfo) => void; disabled?: boolean };
 
@@ -19,7 +19,7 @@ export function TitleField({ info, onChange, disabled }: FieldProps) {
     <View style={styles.field}>
       <AppText muted>Title (optional)</AppText>
       <TextInput
-        style={[styles.input, styles.title]}
+        style={styles.input}
         value={info.title ?? ""}
         onChangeText={(title) => onChange({ ...info, title })}
         placeholder={TITLE_PLACEHOLDER}
@@ -74,7 +74,6 @@ export function DetailsFields({ info, onChange, disabled }: FieldProps) {
 const styles = StyleSheet.create({
   field: { gap: 4 },
   input: { ...inputStyle, paddingVertical: 10 },
-  title: { fontFamily: SERIF },
   details: { gap: 8, borderLeftWidth: 4, borderLeftColor: COLORS.line, paddingLeft: 12 },
   linkButton: { alignSelf: "flex-start" },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },

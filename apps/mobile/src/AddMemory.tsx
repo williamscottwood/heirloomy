@@ -94,7 +94,7 @@ function MemoryRecorder({
 
   return (
     <View style={styles.box}>
-      <AppText serif style={styles.heading} accessibilityRole="header">
+      <AppText style={styles.heading} accessibilityRole="header">
         Your memory of it
       </AppText>
       <AppText muted>
@@ -135,7 +135,7 @@ function MemoryRecorder({
 
 const styles = StyleSheet.create({
   box: { gap: 10, borderLeftWidth: 4, borderLeftColor: COLORS.accent, paddingLeft: 12 },
-  heading: { fontSize: FONT_SIZE.title, fontWeight: "600" },
+  heading: { fontSize: FONT_SIZE.title, fontWeight: "700" },
   take: { gap: 6 },
   words: { minHeight: 90, textAlignVertical: "top" },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },

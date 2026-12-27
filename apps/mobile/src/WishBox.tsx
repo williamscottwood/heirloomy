@@ -14,12 +14,12 @@ export function WishBox({ wish, ownerView = true }: { wish: Wish | null; ownerVi
   }
   return (
     <View style={styles.box} accessibilityLabel={`${ownerView ? "Your" : "Their"} wish: ${describeWish(wish)}${wish.note ? `. ${wish.note}` : ""}`}>
-      <AppText style={styles.eyebrow}>WISH</AppText>
-      <AppText serif style={styles.headline}>
+      <AppText style={styles.eyebrow}>Wish</AppText>
+      <AppText style={styles.headline}>
         {describeWish(wish)}
       </AppText>
       {!!wish.note && (
-        <AppText serif muted style={styles.note}>
+        <AppText muted style={styles.note}>
           {wish.note}
         </AppText>
       )}
@@ -36,14 +36,12 @@ const styles = StyleSheet.create({
   box: {
     gap: 2,
     padding: 12,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.coralSoft,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.accent,
-    borderRadius: 3,
+    borderColor: COLORS.coralLine,
+    borderRadius: 12,
   },
-  eyebrow: { fontSize: 14, fontWeight: "700", letterSpacing: 2, color: COLORS.accent },
+  eyebrow: { fontSize: FONT_SIZE.small, fontWeight: "700", color: COLORS.coral },
   headline: { fontSize: 22, lineHeight: 30 },
   note: { fontStyle: "italic" },
   who: { fontSize: FONT_SIZE.small, marginTop: 4 },

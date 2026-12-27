@@ -2,7 +2,7 @@ import { MAX_RECIPIENT_LENGTH, MAX_WISH_NOTE_LENGTH, WISH_ACTIONS, type Wish, ne
 import { useState } from "react";
 import { Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
 
-import { AppText, COLORS, FONT_SIZE, SERIF, inputStyle } from "./ui";
+import { AppText, COLORS, FONT_SIZE, inputStyle } from "./ui";
 
 /**
  * "+ Add a wish" on the New entry and Edit screens: what should happen to
@@ -33,7 +33,7 @@ export function WishFields({
 
   return (
     <View style={styles.box}>
-      <AppText serif style={styles.heading} accessibilityRole="header">
+      <AppText style={styles.heading} accessibilityRole="header">
         Your wish for it
       </AppText>
       <AppText muted>What should happen to it one day?</AppText>
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   small: { fontSize: FONT_SIZE.small },
   box: { gap: 6, borderLeftWidth: 4, borderLeftColor: COLORS.accent, paddingLeft: 12 },
-  heading: { fontSize: FONT_SIZE.title, fontWeight: "600" },
+  heading: { fontSize: FONT_SIZE.title, fontWeight: "700" },
   choices: { gap: 8 },
   choice: {
     minHeight: 48,
@@ -130,12 +130,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 2,
     borderColor: COLORS.accent,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.surface,
   },
   choiceChosen: { backgroundColor: COLORS.accent },
-  choiceText: { color: COLORS.accent, fontWeight: "600" },
+  choiceText: { color: COLORS.accent, fontWeight: "700" },
   choiceTextChosen: { color: COLORS.onAccent },
   pressed: { opacity: 0.7 },
   input: { ...inputStyle, paddingVertical: 10 },
-  note: { minHeight: 70, textAlignVertical: "top", fontFamily: SERIF },
+  note: { minHeight: 70, textAlignVertical: "top" },
 });

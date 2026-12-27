@@ -1,4 +1,4 @@
-import { Platform, Pressable, StyleSheet, Text, type TextProps } from "react-native";
+import { Pressable, StyleSheet, Text, type TextProps } from "react-native";
 
 // Large, readable sizes for an older audience. These are starting sizes:
 // they still grow with the phone's own text-size setting.
@@ -11,56 +11,61 @@ export const FONT_SIZE = {
 } as const;
 
 /**
- * A subtle take on the website's "family album" theme: cream paper, sepia
- * ink, burgundy accents. Same values as apps/web/src/app/globals.css.
- * Contrast stays high (ink on paper about 12:1, muted about 6:1).
+ * The website's bright, modern colours: near-white page, white cards, navy
+ * text, teal accents, coral and yellow highlights. Same values as
+ * apps/web/src/app/globals.css. Contrast stays high (ink on page about 14:1,
+ * muted 6.7:1); yellow is only ever a background, with ink on top.
  */
 export const COLORS = {
-  paper: "#f6efdf",
-  print: "#fffdf7",
-  ink: "#33251a",
-  muted: "#64503f",
-  line: "#d8c7a5",
-  photoBackground: "#ece2cc",
-  accent: "#7a2e2e",
-  secondary: "#64503f",
-  danger: "#8b1c1c",
-  onAccent: "#fffdf7",
+  page: "#f6fafb",
+  surface: "#ffffff",
+  ink: "#17263c",
+  muted: "#4a5a70",
+  line: "#d6e1e7",
+  field: "#75879a",
+  photoBackground: "#e6eef2",
+  accent: "#0b6b68",
+  accentDark: "#084f4d",
+  accentSoft: "#ddf1ef",
+  coral: "#c2412d",
+  coralSoft: "#fdeae5",
+  coralLine: "#f3c3b8",
+  sun: "#ffc94d",
+  sunSoft: "#fff5da",
+  secondary: "#4a5a70",
+  danger: "#b3261e",
+  onAccent: "#ffffff",
 } as const;
-
-/** The phone's built-in serif (Georgia on iPhone), used for titles: no font download. */
-export const SERIF = Platform.select({ ios: "Georgia", default: "serif" });
 
 /** Header and background styling shared by every screen. */
 export const SCREEN_OPTIONS = {
-  headerStyle: { backgroundColor: COLORS.paper },
+  headerStyle: { backgroundColor: COLORS.page },
   headerShadowVisible: false,
   headerTintColor: COLORS.accent,
-  headerTitleStyle: { fontSize: FONT_SIZE.title, fontFamily: SERIF, color: COLORS.ink },
-  contentStyle: { backgroundColor: COLORS.paper },
+  headerTitleStyle: { fontSize: FONT_SIZE.title, fontWeight: "700", color: COLORS.ink },
+  contentStyle: { backgroundColor: COLORS.page },
 } as const;
 
-/** Shared look for text boxes: white "print" paper with a warm border. */
+/** Shared look for text boxes: white with a clear border. */
 export const inputStyle = {
   borderWidth: 1,
-  borderColor: COLORS.line,
-  borderRadius: 6,
+  borderColor: COLORS.field,
+  borderRadius: 12,
   padding: 12,
   fontSize: FONT_SIZE.input,
   color: COLORS.ink,
-  backgroundColor: COLORS.print,
+  backgroundColor: COLORS.surface,
 } as const;
 
-/** Text at a readable size. `muted` is for secondary info like dates; `serif` for captions. */
+/** Text at a readable size. `muted` is for secondary info like dates. */
 export function AppText({
   style,
   muted,
-  serif,
   ...props
-}: TextProps & { muted?: boolean; serif?: boolean }) {
+}: TextProps & { muted?: boolean }) {
   return (
     <Text
-      style={[muted ? styles.muted : styles.body, serif && { fontFamily: SERIF }, style]}
+      style={[muted ? styles.muted : styles.body, style]}
       {...props}
     />
   );
@@ -102,8 +107,8 @@ export function AppButton({
 const styles = StyleSheet.create({
   body: { fontSize: FONT_SIZE.body, lineHeight: 28, color: COLORS.ink },
   muted: { fontSize: FONT_SIZE.small, lineHeight: 24, color: COLORS.muted },
-  button: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 8, alignItems: "center" },
-  buttonText: { color: COLORS.onAccent, fontSize: FONT_SIZE.button, fontWeight: "600" },
+  button: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 12, alignItems: "center" },
+  buttonText: { color: COLORS.onAccent, fontSize: FONT_SIZE.button, fontWeight: "700" },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
 });

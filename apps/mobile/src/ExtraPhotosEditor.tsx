@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   disabled: { opacity: 0.4 },
   photoRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
-  thumb: { width: 72, height: 72, backgroundColor: COLORS.photoBackground, borderRadius: 3 },
+  thumb: { width: 72, height: 72, backgroundColor: COLORS.photoBackground, borderRadius: 12 },
   missing: { backgroundColor: COLORS.line },
   flex: { flex: 1, gap: 2 },
   input: { ...inputStyle, paddingVertical: 8 },

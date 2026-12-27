@@ -18,7 +18,6 @@ export function SeeMoreText({ text, style }: { text: string; style?: StyleProp<T
     <View>
       {/* Invisible, full-length copy at the same width, only for measuring. */}
       <AppText
-        serif
         style={[style, styles.measure]}
         onTextLayout={(event) => setOverflows(event.nativeEvent.lines.length > LINES)}
         accessibilityElementsHidden
@@ -26,7 +25,7 @@ export function SeeMoreText({ text, style }: { text: string; style?: StyleProp<T
       >
         {text}
       </AppText>
-      <AppText serif style={style} numberOfLines={expanded ? undefined : LINES}>
+      <AppText style={style} numberOfLines={expanded ? undefined : LINES}>
         {text}
       </AppText>
       {overflows && (

@@ -54,10 +54,10 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     borderWidth: 2,
     borderColor: COLORS.accent,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.surface,
   },
   chipChosen: { backgroundColor: COLORS.accent },
-  chipText: { fontSize: FONT_SIZE.small, color: COLORS.accent, fontWeight: "600" },
+  chipText: { fontSize: FONT_SIZE.small, color: COLORS.accent, fontWeight: "700" },
   chipTextChosen: { color: COLORS.onAccent },
   pressed: { opacity: 0.7 },
 });

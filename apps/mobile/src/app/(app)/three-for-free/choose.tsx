@@ -94,7 +94,7 @@ export default function ChooseTreasureScreen() {
             )}
             <ImportanceNumber importance={item.importance} smallest={12} largest={20} style={styles.number} />
           </View>
-          <AppText serif style={styles.title} numberOfLines={3}>
+          <AppText style={styles.title} numberOfLines={3}>
             {item.title ?? item.description}
           </AppText>
         </Pressable>
@@ -114,13 +114,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     padding: 10,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.line,
-    borderRadius: 3,
+    borderRadius: 12,
   },
   pressed: { opacity: 0.6 },
   photo: { width: 90, height: 90, backgroundColor: COLORS.photoBackground },
   number: { position: "absolute", left: 4, top: 4 },
-  title: { flex: 1, fontSize: FONT_SIZE.title, fontWeight: "600" },
+  title: { flex: 1, fontSize: FONT_SIZE.title, fontWeight: "700" },
 });

@@ -75,7 +75,7 @@ export function RecordingsPlayer({
 
   return (
     <View style={styles.list}>
-      <AppText serif={!!heading} style={heading ? styles.heading : undefined} accessibilityRole={heading ? "header" : undefined}>
+      <AppText style={heading ? styles.heading : undefined} accessibilityRole={heading ? "header" : undefined}>
         {heading ?? (recordings.length === 1 ? "Voice recording" : "Voice recordings")}
       </AppText>
       {recordings.map((recording, index) => {
@@ -86,11 +86,11 @@ export function RecordingsPlayer({
           {onRename ? (
             <SpeakerName recording={recording} onRename={onRename} disabled={disabled} />
           ) : (
-            !!recording.speaker && <AppText serif>Told by {recording.speaker}</AppText>
+            !!recording.speaker && <AppText>Told by {recording.speaker}</AppText>
           )}
           {/* A family memory's words (the owner's are in the description). */}
           {!!recording.transcript && (
-            <AppText serif muted style={styles.transcript}>
+            <AppText muted style={styles.transcript}>
               {recording.transcript}
             </AppText>
           )}
@@ -158,7 +158,7 @@ function SpeakerName({
   if (!editing) {
     return (
       <View style={styles.speakerRow}>
-        {!!recording.speaker && <AppText serif>Told by {recording.speaker}</AppText>}
+        {!!recording.speaker && <AppText>Told by {recording.speaker}</AppText>}
         <Pressable
           onPress={() => {
             setName(recording.speaker ?? "");
@@ -201,7 +201,7 @@ function SpeakerName({
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: FONT_SIZE.title, fontWeight: "600" },
+  heading: { fontSize: FONT_SIZE.title, fontWeight: "700" },
   transcript: { fontStyle: "italic" },
   list: { gap: 8 },
   item: { gap: 4 },

@@ -30,7 +30,7 @@ export function ImportanceSlider({
   return (
     <View style={styles.box}>
       <View style={styles.headingRow}>
-        <AppText serif style={styles.heading}>
+        <AppText style={styles.heading}>
           How important is this to your family?
         </AppText>
         {value === null ? (
@@ -82,7 +82,7 @@ export function ImportanceSlider({
 const styles = StyleSheet.create({
   box: { gap: 2 },
   headingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  heading: { flex: 1, fontWeight: "600" },
+  heading: { flex: 1, fontWeight: "700" },
   // Tall touch area so the thumb is easy to grab.
   slider: { width: "100%", height: 48 },
   endsRow: { flexDirection: "row", justifyContent: "space-between" },

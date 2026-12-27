@@ -1,23 +1,23 @@
 import { importanceFontSize, importanceTier, type ImportanceTier } from "@app/shared";
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { COLORS, SERIF } from "./ui";
+import { COLORS } from "./ui";
 
-// Quiet ratings stay readable but low-key; treasures stand out in deep red.
+// Quiet ratings stay readable but low-key; treasures stand out in sunny yellow.
 const TIER_STYLES: Record<ImportanceTier, { circle: ViewStyle; color: string; weight: "600" | "700" }> = {
   quiet: {
-    circle: { backgroundColor: "rgba(255,253,247,0.92)", borderColor: COLORS.line, borderWidth: 1 },
+    circle: { backgroundColor: "rgba(255,255,255,0.95)", borderColor: COLORS.line, borderWidth: 1 },
     color: COLORS.muted,
     weight: "600",
   },
   middle: {
-    circle: { backgroundColor: COLORS.print, borderColor: COLORS.ink, borderWidth: 2 },
-    color: COLORS.ink,
+    circle: { backgroundColor: COLORS.accentSoft, borderColor: COLORS.surface, borderWidth: 2 },
+    color: COLORS.accentDark,
     weight: "700",
   },
   treasure: {
-    circle: { backgroundColor: COLORS.accent, borderColor: COLORS.print, borderWidth: 2 },
-    color: COLORS.onAccent,
+    circle: { backgroundColor: COLORS.sun, borderColor: COLORS.surface, borderWidth: 2 },
+    color: COLORS.ink,
     weight: "700",
   },
 };
@@ -52,7 +52,7 @@ export function ImportanceNumber({
       style={[styles.circle, tier.circle, { minWidth: size, height: size, borderRadius: size / 2 }, style]}
     >
       {/* Fixed size: the badge must fit on a photo even with large phone text. */}
-      <Text allowFontScaling={false} style={{ fontSize, color: tier.color, fontWeight: tier.weight, fontFamily: SERIF }}>
+      <Text allowFontScaling={false} style={{ fontSize, color: tier.color, fontWeight: tier.weight }}>
         {importance}
       </Text>
     </View>

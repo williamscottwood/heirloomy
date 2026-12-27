@@ -106,7 +106,7 @@ export default function EntryScreen() {
           {entry && (
             <>
               {!!entry.title && (
-                <AppText serif style={styles.title} accessibilityRole="header">
+                <AppText style={styles.title} accessibilityRole="header">
                   {entry.title}
                 </AppText>
               )}
@@ -124,7 +124,7 @@ export default function EntryScreen() {
               <PhotoGallery photos={entry.extraPhotos} />
 
               <View style={styles.descriptionRow}>
-                <AppText serif style={[styles.flex, styles.description]}>
+                <AppText style={[styles.flex, styles.description]}>
                   {entry.description}
                 </AppText>
                 <PlayAllButton sources={ownTakes.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []))} />
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   numberOnPhoto: { position: "absolute", left: 8, top: 8 },
   descriptionRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   description: { fontSize: 22, lineHeight: 32 },
-  title: { fontSize: 26, lineHeight: 34, fontWeight: "600" },
+  title: { fontSize: 26, lineHeight: 34, fontWeight: "700" },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
-  headerLink: { fontSize: FONT_SIZE.body, fontWeight: "600", color: COLORS.accent },
+  headerLink: { fontSize: FONT_SIZE.body, fontWeight: "700", color: COLORS.accent },
 });

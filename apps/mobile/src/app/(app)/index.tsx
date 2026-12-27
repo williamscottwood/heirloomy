@@ -128,8 +128,8 @@ export default function Home() {
       ListHeaderComponent={
         <View style={styles.header}>
           {total !== null && (
-            <AppText serif style={styles.count} accessibilityRole="header">
-              <AppText serif style={styles.countNumber}>
+            <AppText style={styles.count} accessibilityRole="header">
+              <AppText style={styles.countNumber}>
                 {total}
               </AppText>
               {total === 1 ? " heirloom saved" : " heirlooms saved"}
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   list: { padding: LIST_PADDING, gap: 10 },
   header: { gap: 6, marginBottom: 6 },
   empty: { textAlign: "center", paddingVertical: 40 },
-  count: { fontSize: 24, fontWeight: "600" },
+  count: { fontSize: 24, fontWeight: "700" },
   countNumber: { fontSize: 36, fontWeight: "700", color: COLORS.accent },
   flex: { flex: 1 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },

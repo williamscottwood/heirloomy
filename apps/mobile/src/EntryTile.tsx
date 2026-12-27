@@ -40,7 +40,7 @@ export function EntryTile({
         <PlayAllButton sources={sources} size={44} style={styles.playOnPhoto} />
       </View>
       {!!entry.title && (
-        <AppText serif style={styles.tileTitle}>
+        <AppText style={styles.tileTitle}>
           {entry.title}
         </AppText>
       )}
@@ -51,17 +51,17 @@ export function EntryTile({
 }
 
 const styles = StyleSheet.create({
-  // Each photo like a small print: white border, a little deeper at the
-  // bottom, soft shadow, caption below.
+  // Each photo on a white card with soft corners and a light shadow, the
+  // title and story below.
   tile: {
     gap: 2,
     marginBottom: 4,
     padding: 6,
     paddingBottom: 10,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.line,
-    borderRadius: 3,
+    borderRadius: 12,
     shadowColor: COLORS.ink,
     shadowOpacity: 0.15,
     shadowRadius: 6,
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   },
   tilePressed: { opacity: 0.6 },
   tileTitle: { fontWeight: "700" },
-  photo: { width: "100%", aspectRatio: 1, backgroundColor: COLORS.photoBackground },
+  photo: { width: "100%", aspectRatio: 1, borderRadius: 8, backgroundColor: COLORS.photoBackground },
   photoMissing: { backgroundColor: COLORS.line },
   playOnPhoto: { position: "absolute", right: 8, bottom: 8 },
   numberOnPhoto: { position: "absolute", left: 6, top: 6 },

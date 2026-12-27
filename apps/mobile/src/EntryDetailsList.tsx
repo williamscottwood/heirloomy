@@ -17,7 +17,7 @@ export function EntryDetailsList({ info }: { info: EntryInfo }) {
       {filled.map((field) => (
         <AppText key={field.key}>
           <AppText muted>{field.short}: </AppText>
-          <AppText serif>{field.value}</AppText>
+          <AppText>{field.value}</AppText>
         </AppText>
       ))}
     </View>

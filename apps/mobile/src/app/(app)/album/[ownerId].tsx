@@ -82,7 +82,7 @@ export default function FamilyAlbumScreen() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <AppText style={styles.eyebrow}>SHARED WITH YOU</AppText>
+            <AppText style={styles.eyebrow}>Shared with you</AppText>
             {album && (
               <AppText muted>
                 {entries.length} {entries.length === 1 ? "heirloom" : "heirlooms"}, most important first. Only{" "}
@@ -121,7 +121,7 @@ export default function FamilyAlbumScreen() {
 const styles = StyleSheet.create({
   list: { padding: LIST_PADDING, gap: 10 },
   header: { gap: 6, marginBottom: 6 },
-  eyebrow: { fontSize: 14, fontWeight: "700", letterSpacing: 2, color: COLORS.accent },
+  eyebrow: { fontSize: FONT_SIZE.small, fontWeight: "700", color: COLORS.coral },
   empty: { textAlign: "center", paddingVertical: 40 },
   columns: { gap: GAP },
   leave: { alignSelf: "flex-start", marginTop: 16 },

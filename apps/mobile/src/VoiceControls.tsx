@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { knownSpeakers } from "./lib/entries";
-import { AppButton, AppText, COLORS, FONT_SIZE, SERIF, inputStyle } from "./ui";
+import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "./ui";
 import { MAX_RECORDING_MS, type VoiceTakes } from "./useVoiceTakes";
 
 export function formatDuration(ms: number): string {
@@ -133,7 +133,7 @@ function SpeakerAndIdeas({ voice, disabled }: { voice: VoiceTakes; disabled?: bo
       {ideasOpen && (
         <View style={styles.box}>
           {RECORDING_PROMPTS.map((prompt) => (
-            <AppText key={prompt} serif>
+            <AppText key={prompt}>
               {"\u2022 "}
               {prompt}
             </AppText>
@@ -159,9 +159,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 2,
     borderColor: COLORS.accent,
-    backgroundColor: COLORS.print,
+    backgroundColor: COLORS.surface,
   },
   chipChosen: { backgroundColor: COLORS.accent },
-  chipText: { fontSize: FONT_SIZE.small, color: COLORS.accent, fontWeight: "600", fontFamily: SERIF },
+  chipText: { fontSize: FONT_SIZE.small, color: COLORS.accent, fontWeight: "700" },
   chipTextChosen: { color: COLORS.onAccent },
 });

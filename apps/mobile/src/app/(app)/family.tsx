@@ -143,7 +143,7 @@ export default function FamilyScreen() {
         <AppButton title="Invite someone" onPress={() => setFormOpen(true)} />
       ) : madeLink ? (
         <View style={styles.box}>
-          <AppText serif style={styles.heading}>
+          <AppText style={styles.heading}>
             Your invite link is ready
           </AppText>
           <AppText>
@@ -198,7 +198,7 @@ export default function FamilyScreen() {
 
       {message && <AppText style={styles.error}>{message}</AppText>}
 
-      <AppText serif style={styles.heading} accessibilityRole="header">
+      <AppText style={styles.heading} accessibilityRole="header">
         Who can see your album
       </AppText>
       {members.length === 0 ? (
@@ -222,7 +222,7 @@ export default function FamilyScreen() {
 
       {invites.length > 0 && (
         <>
-          <AppText serif style={styles.heading} accessibilityRole="header">
+          <AppText style={styles.heading} accessibilityRole="header">
             Invites not used yet
           </AppText>
           {invites.map((invite) => {
@@ -261,7 +261,7 @@ export default function FamilyScreen() {
 const styles = StyleSheet.create({
   container: { gap: 12, padding: 16, paddingBottom: 40 },
   box: { gap: 8, borderLeftWidth: 4, borderLeftColor: COLORS.accent, paddingLeft: 12 },
-  heading: { fontSize: FONT_SIZE.title, fontWeight: "600", marginTop: 8 },
+  heading: { fontSize: FONT_SIZE.title, fontWeight: "700", marginTop: 8 },
   input: { ...inputStyle, paddingVertical: 10 },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
   error: { color: COLORS.danger },
