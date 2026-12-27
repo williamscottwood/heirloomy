@@ -88,6 +88,17 @@ rows only added by the `accept_album_invite(token)` database function)
   `get_album_invite(token)` tells the join page the owner's name and status.
   Shared code in `sharing.ts`.
 
+Admin and usage tracking (no app or website user can read or change these
+tables directly, admins included; only database functions reach them)
+- `platform_admins`: `user_id`, `created_at`. Who may see `/admin`. Rows are
+  added only by the user, in the Supabase SQL editor.
+- `activity_days`: `user_id`, `day` (UTC), `source` (`web` or `app`). One row
+  per person, day and place; added by `record_activity(source)`.
+- `transcription_log`: `user_id`, `duration_ms`, `created_at`. Every clip
+  transcribed, saved or not; added by the `transcribe` Edge Function
+  through `log_transcription` (secret key only).
+- The `transcribed_clips` view adds saved recordings from before the log.
+
 Also on `entries`: `importance` smallint, 1 (not important) to 10 (a family
 treasure), null until rated.
 
@@ -101,6 +112,11 @@ treasure), null until rated.
   own plus albums shared with them (family members, view-only). Because of
   that, own-album queries must filter by owner (`ownerId` in shared
   `listEntriesWithPhotos` / `countEntries`; `listSpeakers` filters itself).
+- Admin figures come only from `admin_users` and `admin_series`, which check
+  `platform_admins` first and return emails, dates, counts and sizes, never
+  titles, stories, names, photos, recordings or wishes. Keep it that way: no
+  admin read policies on the content tables. Admin pages also call
+  `requireAdmin()` (`apps/web/src/lib/admin.ts`) before loading anything.
 - Never trust the client. Anything that costs money or is paid-only (like
   transcription) runs in an Edge Function that checks the user's session first.
 - API keys and secrets live only in Edge Function secrets or server-side env
@@ -110,8 +126,9 @@ treasure), null until rated.
 - Voice flow: client records audio, uploads it to the transcription Edge
   Function, the function returns text, the user edits it, then saves. Never
   auto-save a transcript without the user seeing it.
-- Keep transcription behind one function, `transcribe(audio) -> text`, so the
-  provider can be swapped by editing a single file.
+- Keep transcription behind one function, `transcribe(audio)`, returning the
+  text and the clip's length, so the provider can be swapped by editing a
+  single file.
 - Paid features are gated by a server-side entitlement check. Until billing is
   built, use a stub function `hasActiveSubscription(userId)` that returns true.
 
@@ -124,16 +141,20 @@ treasure), null until rated.
   why it is needed.
 - Check current official docs for Expo, Supabase, and RevenueCat rather than
   relying on memory, since their APIs change quickly.
-- The website has a clean, nostalgic "family album" theme (cream paper,
-  sepia text, serif headings, photos as bordered prints in a 3-column grid,
-  small SVG heirloom illustrations in `apps/web/src/app/heirlooms.tsx`).
-  Pages share `SiteHeader` (name left, Sign out right), `SiteFooter`, and
-  `PageTitle` or the two-column `Intro` (story left, boxed summary right),
-  all in `album-header.tsx`. Keep new web UI consistent with it.
-- The mobile app carries the theme subtly: the same colours (`COLORS` in
-  `apps/mobile/src/ui.tsx`, matching `globals.css`), the phone's built-in
-  serif (Georgia) for titles and captions, photo tiles framed like small
-  prints in a 2-column grid. Use `AppText`, `AppButton`, `inputStyle` and
+- The website has a bright, modern, professional look (it replaced the
+  antique "family album" theme on 2026-12-27): near-white page, white rounded
+  cards, navy text, teal buttons and links, coral and sunny yellow highlights
+  (yellow only as a background with navy text). Colours and the `card`,
+  `card-sun`, `card-coral`, `card-teal`, `btn` and `input` classes are in
+  `globals.css`. Headings use `font-display` (Plus Jakarta Sans), body text
+  Atkinson Hyperlegible. Heirloom drawings (`heirlooms.tsx`) sit on coloured
+  tiles (`HeirloomTile`); photos in a 3-column grid. Pages share
+  `SiteHeader`, `SiteFooter`, and `PageTitle` or the two-column `Intro`
+  (story left, boxed summary right), all in `album-header.tsx`. Keep new web
+  UI consistent with it.
+- The mobile app uses the same colours (`COLORS` in `apps/mobile/src/ui.tsx`,
+  matching `globals.css`) and the phone's own font, with photo cards in a
+  2-column grid. Use `AppText`, `AppButton`, `inputStyle` and
   `SCREEN_OPTIONS` from `ui.tsx` rather than hard-coded colours.
 - The audience skews older: keep text large (mobile `src/ui.tsx` sizes, web
   base font 125%), contrast high, and tap targets big.
@@ -212,8 +233,7 @@ auth on mobile and web; mobile photo + typed description + list; web list.
 - Shared voice code in `packages/shared`: `transcribeAudio` (calls the
   `transcribe` function; it allows CORS from the website and localhost) and
   `uploadTakes` / `addRecordings` for saving takes
-- Website "family album" theme, carried subtly into the app; larger text for
-  older users; small Sign out link at the top right of the app's home screen
+- Larger text for older users; small Sign out link at the top right of the app's home screen
 - Home grids: 2 columns on mobile, 3 on web (2 on tablets, 1 on phones)
 
 - Website new entries: "Add an heirloom" on the main screen opens
@@ -299,6 +319,16 @@ its own short plan, app and website together unless noted.
 10. Notify the people named: optional "Let them know" on a wish emails that
    person an invitation to see the item (uses step 9's email setup).
 
+11. Done (website): profile and admin. `/profile` (email, member since, count,
+   Share with family, Sign out; an Admin button for admins only). `/admin`
+   (totals and charts for 30 days, 90 days or all time; clicking a chart
+   lists the users behind it), `/admin/users` (search, sort) and
+   `/admin/users/<id>` (activity and estimated cost). View only: no
+   disabling or deleting accounts. Charts are plain HTML (`admin/charts.tsx`),
+   each with a "Show as a table" version. Costs are estimates from
+   `COST_RATES` in shared `admin.ts` (prices checked 2026-12-27; update the
+   date when changing them); downloads are assumed, not measured.
+
 Account deletion (when built) must also remove invites and memberships
 (both directions), wishes, challenge picks, extra photos and recordings.
 
@@ -328,7 +358,8 @@ non-commercial use only.
 Sign in with Apple/Google, account deletion (when built, it must remove photos
 AND voice recordings; recordings are personal data), push notifications, store
 submission, a privacy policy (must mention voice recordings and sharing,
-and that owners see the email address a relative joined with). These come
+that owners see the email address a relative joined with, that visit days
+and clip lengths are recorded, and that admins see emails and usage totals). These come
 after Phase 4 (billing), and before store submission: Apple requires in-app
 account deletion for apps with sign-up.
 
