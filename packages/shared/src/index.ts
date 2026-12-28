@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./constants";
 export * from "./client";
 export * from "./validation";
+export * from "./passwords";
 export * from "./entries";
 export * from "./transcription";
 export * from "./importance";

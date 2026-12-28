@@ -282,6 +282,14 @@
       //   "sender_name": "Admin"
       // },
 
+      // Local only: the live site's copy is pasted into the dashboard
+      // (Authentication, Emails, Reset password). Keep the two the same.
+      "template": {
+        "recovery": {
+          "subject": "Choose a new Heirloomy password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
       // Uncomment to customize email template
       // "template": {
       //   "invite": {
