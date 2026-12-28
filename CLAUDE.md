@@ -357,6 +357,18 @@ its own short plan, app and website together unless noted.
    `COST_RATES` in shared `admin.ts` (prices checked 2026-12-27; update the
    date when changing them); downloads are assumed, not measured.
 
+12. Built, needs dashboard settings before going live: forgot password.
+   "Forgot password?" on both sign-in screens and "Change password" on
+   `/profile` send Supabase's reset email, which opens
+   `/reset-password?token_hash=...` on the website (app users too). Opening
+   the link changes nothing; Save uses it (`verifyOtp`, then `updateUser`)
+   and signs out other devices. The answer never says whether an address
+   has an account. New passwords: 8 characters or more. Shared code in
+   `passwords.ts`. Sign-in emails go from Supabase Auth through Resend's
+   SMTP with a key of their own, set in the dashboard; the wording is in
+   `supabase/templates/recovery.html`, pasted into the dashboard by hand
+   (keep the two the same).
+
 Account deletion (when built) must also remove invites and memberships
 (both directions, `entry_invites` too), wishes, challenge picks, extra photos and recordings.
 
