@@ -357,7 +357,7 @@ its own short plan, app and website together unless noted.
    `COST_RATES` in shared `admin.ts` (prices checked 2026-12-27; update the
    date when changing them); downloads are assumed, not measured.
 
-12. Built, needs dashboard settings before going live: forgot password.
+12. Done: forgot password.
    "Forgot password?" on both sign-in screens and "Change password" on
    `/profile` send Supabase's reset email, which opens
    `/reset-password?token_hash=...` on the website (app users too). Opening
