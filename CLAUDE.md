@@ -369,8 +369,21 @@ its own short plan, app and website together unless noted.
    `supabase/templates/recovery.html`, pasted into the dashboard by hand
    (keep the two the same).
 
-Account deletion (when built) must also remove invites and memberships
-(both directions, `entry_invites` too), wishes, challenge picks, extra photos and recordings.
+13. Built, not live yet: account deletion and privacy policy. "Delete my
+   account" (web `/delete-account`, linked from Profile and open signed out
+   for the app stores; app `delete-account.tsx`, linked under the home grid)
+   lists what goes, asks for the password and calls the `delete-account` Edge
+   Function: files first (`account_files`, by folder and uploader, never by
+   recording paths), then others' invitations naming the person
+   (`clear_account_traces`), then the sign-in, which cascades to the rest.
+   Memories they recorded on relatives' heirlooms go too. Kept: `email_log`
+   and `email_stops` (hashes). Shared code in `account.ts`. A new table with
+   personal data needs `on delete cascade` to auth.users; a new bucket must
+   be added to `account_files`.
+   `/privacy` states what the code really does: change it and its date
+   whenever data, sharing or a provider changes. Who runs the site is in
+   `privacy/details.ts`. Deepgram gets `mip_opt_out=true` (no training on
+   recordings; live since 2026-12-28), which the policy promises.
 
 ## Later: Phase 4 (billing)
 
@@ -395,14 +408,9 @@ non-commercial use only.
 
 ## Out of scope for now
 
-Sign in with Apple/Google, account deletion (when built, it must remove photos
-AND voice recordings; recordings are personal data), push notifications, store
-submission, a privacy policy (must mention voice recordings and sharing,
-that owners see the email address a relative joined with, that visit days
-and clip lengths are recorded, that invited people's email addresses are
-stored and sent to Resend, and that admins see emails and usage totals). These come
-after Phase 4 (billing), and before store submission: Apple requires in-app
-account deletion for apps with sign-up.
+Sign in with Apple/Google, push notifications, store submission. These come
+after Phase 4 (billing). Have a lawyer review the privacy policy before
+charging anyone.
 
 ## How to work with me
 
