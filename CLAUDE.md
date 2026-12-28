@@ -88,6 +88,21 @@ rows only added by the `accept_album_invite(token)` database function)
   `get_album_invite(token)` tells the join page the owner's name and status.
   Shared code in `sharing.ts`.
 
+`entry_invites` ("Let them know": one heirloom shared with the person its
+wish names; at most one per entry, owner can read and delete)
+- `id`, `entry_id` (unique, deleted with the entry), `owner_id`, `token`
+  (only ever in the email; owners can't read it), `owner_name`,
+  `recipient_name`, `email`, `wish_recipient` (who the wish named when
+  sent; the person sees the wish only while it still matches), `sent_at`,
+  `expires_at` (30 days), `accepted_by`, `accepted_at`, `created_at`. Rows
+  are only added by the `send-invite` Edge Function. `can_view_entry`,
+  `can_view_wish` and `can_view_entry_file` power the read policies;
+  deleting the row ends access. Shared code in `entry-invites.ts`.
+
+`email_log` (each email sent, for the limits: 10 a day per user, 80 for the
+site) and `email_stops` ("don't email me again"). Addresses are kept only
+as hashes; no one can read these directly.
+
 Admin and usage tracking (no app or website user can read or change these
 tables directly, admins included; only database functions reach them)
 - `platform_admins`: `user_id`, `created_at`. Who may see `/admin`. Rows are
@@ -109,8 +124,8 @@ treasure), null until rated.
   duplicate them in the apps.
 - All data access goes through Supabase with Row Level Security enabled. Users
   can only write their own rows and their own storage files, and read their
-  own plus albums shared with them (family members, view-only). Because of
-  that, own-album queries must filter by owner (`ownerId` in shared
+  own plus albums shared with them (family members, view-only) and single
+  heirlooms shared by "Let them know". Because of that, own-album queries must filter by owner (`ownerId` in shared
   `listEntriesWithPhotos` / `countEntries`; `listSpeakers` filters itself).
 - Admin figures come only from `admin_users` and `admin_series`, which check
   `platform_admins` first and return emails, dates, counts and sizes, never
@@ -129,6 +144,11 @@ treasure), null until rated.
 - Keep transcription behind one function, `transcribe(audio)`, returning the
   text and the clip's length, so the provider can be swapped by editing a
   single file.
+- Invitation emails go only through the `send-invite` Edge Function (Resend,
+  from `mail.heirloomy.com`, in `_shared/email.ts`; words in
+  `_shared/invite-email.ts`). The wording is fixed apart from checked
+  names, never says what the heirloom or wish is, and the user always sees
+  the exact email before Send.
 - Paid features are gated by a server-side entitlement check. Until billing is
   built, use a stub function `hasActiveSubscription(userId)` that returns true.
 
@@ -205,7 +225,8 @@ official docs for the installed versions. Do not rely on memory.
 
 - Mobile: `apps/mobile/.env` (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
 - Web: `apps/web/.env.local` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
-- Edge Functions: `supabase/functions/.env` (`DEEPGRAM_API_KEY`)
+- Edge Functions: `supabase/functions/.env` (`DEEPGRAM_API_KEY`,
+  `RESEND_API_KEY`)
 - Only publishable keys go in client apps. Templates are the `.env.example` files.
 
 ## Done: Phase 1 (prototype core loop)
@@ -302,8 +323,8 @@ its own short plan, app and website together unless noted.
    `text-size.ts`; a "Text size" link by Sign out (web) and on the app home.
 9. Done: family sharing, view-only. The owner makes an invite link ("Share
    with family": web `/family` with Copy / Email it, app `family.tsx` with
-   the phone's Share sheet) and sends it themselves; no email provider yet
-   (switch to Resend later). Relatives open `/join/<token>` on the website
+   the phone's Share sheet) and sends it themselves, or has Heirloomy email
+   it (step 10). Relatives open `/join/<token>` on the website
    (sign in or sign up, `/login?next=` returns there), tap Open, and see
    the album read-only (web `/albums/<ownerId>`, app `album/[ownerId].tsx`;
    view pages without Edit; Edit redirects back). Owner sees and removes
@@ -316,8 +337,15 @@ its own short plan, app and website together unless noted.
    shows on the view pages for everyone. The play button beside the story
    (and on the grids) plays only the owner's takes. Memories stay if the
    relative leaves the album.
-10. Notify the people named: optional "Let them know" on a wish emails that
-   person an invitation to see the item (uses step 9's email setup).
+10. Done: "Let them know". Under a "Pass it on" or "Keep it in the family"
+   wish that names someone, the owner emails that person a link (web
+   `let-them-know.tsx`, app `LetThemKnow.tsx`), then sees whether it was
+   opened, or stops sharing. The link opens `/heirloom/<token>` on the
+   website (sign in or sign up, then only that heirloom, read-only, no
+   memories). "Email it for me" on Share with family uses the same function.
+   `/stop-emails/<token>` turns invitations off for an address. Pages that
+   signed-out visitors may open pass `openToAll` to `AccountMenu`, which
+   otherwise sends them to /login.
 
 11. Done (website): profile and admin. `/profile` (email, member since, count,
    Share with family, Sign out; an Admin button for admins only). `/admin`
@@ -330,7 +358,7 @@ its own short plan, app and website together unless noted.
    date when changing them); downloads are assumed, not measured.
 
 Account deletion (when built) must also remove invites and memberships
-(both directions), wishes, challenge picks, extra photos and recordings.
+(both directions, `entry_invites` too), wishes, challenge picks, extra photos and recordings.
 
 ## Later: Phase 4 (billing)
 
@@ -359,7 +387,8 @@ Sign in with Apple/Google, account deletion (when built, it must remove photos
 AND voice recordings; recordings are personal data), push notifications, store
 submission, a privacy policy (must mention voice recordings and sharing,
 that owners see the email address a relative joined with, that visit days
-and clip lengths are recorded, and that admins see emails and usage totals). These come
+and clip lengths are recorded, that invited people's email addresses are
+stored and sent to Resend, and that admins see emails and usage totals). These come
 after Phase 4 (billing), and before store submission: Apple requires in-app
 account deletion for apps with sign-up.
 
