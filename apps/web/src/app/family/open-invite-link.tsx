@@ -10,7 +10,7 @@ export function OpenInviteLink({ token, ownerName }: { token: string; ownerName:
   const [link, setLink] = useState<string | null>(null);
   if (!link) {
     return (
-      <button type="button" className="link" onClick={() => setLink(inviteUrl(token, window.location.origin))}>
+      <button type="button" className="link self-start" onClick={() => setLink(inviteUrl(token, window.location.origin))}>
         Show link
       </button>
     );

@@ -4,6 +4,7 @@ import { INVITE_LIFETIME_TEXT, MAX_SHARING_NAME_LENGTH, inviteUrl } from "@app/s
 import { useState, useTransition } from "react";
 
 import { makeInvite } from "./actions";
+import { EmailInvite } from "./email-invite";
 
 /**
  * "Invite someone": the owner's name as the family knows them, who it's
@@ -14,7 +15,7 @@ export function InviteMaker({ savedOwnerName }: { savedOwnerName: string | null 
   const [open, setOpen] = useState(false);
   const [ownerName, setOwnerName] = useState(savedOwnerName ?? "");
   const [inviteeName, setInviteeName] = useState("");
-  const [link, setLink] = useState<string | null>(null);
+  const [made, setMade] = useState<{ id: string; link: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -26,7 +27,7 @@ export function InviteMaker({ savedOwnerName }: { savedOwnerName: string | null 
     );
   }
 
-  if (link) {
+  if (made) {
     return (
       <div className="flex flex-col gap-3 border-l-4 border-accent pl-4">
         <p className="font-display text-xl font-bold">Your invite link is ready</p>
@@ -34,12 +35,13 @@ export function InviteMaker({ savedOwnerName }: { savedOwnerName: string | null 
           Send it to {inviteeName.trim() || "your relative"} by email or text. It works once, for{" "}
           {INVITE_LIFETIME_TEXT}.
         </p>
-        <CopyableLink link={link} ownerName={ownerName.trim()} />
+        <CopyableLink link={made.link} ownerName={ownerName.trim()} />
+        <EmailInvite inviteId={made.id} />
         <button
           type="button"
           className="link self-start"
           onClick={() => {
-            setLink(null);
+            setMade(null);
             setInviteeName("");
           }}
         >
@@ -58,7 +60,7 @@ export function InviteMaker({ savedOwnerName }: { savedOwnerName: string | null 
         startTransition(async () => {
           const result = await makeInvite({ ownerName, inviteeName: inviteeName.trim() || null });
           if ("token" in result) {
-            setLink(inviteUrl(result.token, window.location.origin));
+            setMade({ id: result.id, link: inviteUrl(result.token, window.location.origin) });
           } else {
             setMessage(result.message);
           }
@@ -107,7 +109,7 @@ export function InviteMaker({ savedOwnerName }: { savedOwnerName: string | null 
   );
 }
 
-/** The link in a box, with Copy and Email buttons. */
+/** The link in a box, with buttons to copy it or open it in their own mail program. */
 export function CopyableLink({ link, ownerName }: { link: string; ownerName: string }) {
   const [copied, setCopied] = useState(false);
   const subject = `${ownerName || "I"} shared a family album with you`;
@@ -136,7 +138,7 @@ export function CopyableLink({ link, ownerName }: { link: string; ownerName: str
           className="btn btn-secondary"
           href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
         >
-          Email it
+          Use my own email
         </a>
       </div>
     </div>

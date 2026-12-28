@@ -1,11 +1,20 @@
 "use server";
 
-import { acceptInvite, cancelInvite, createInvite, removeAlbumMember } from "@app/shared";
+import {
+  acceptInvite,
+  cancelInvite,
+  createInvite,
+  previewAlbumEmail,
+  removeAlbumMember,
+  sendAlbumEmail,
+} from "@app/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+
+import type { EmailResult } from "../email-steps";
 
 // Every action checks the session first (getCurrentUser redirects to /login).
 // RLS and the database functions decide what each person may do; arguments
@@ -13,7 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export type FamilyActionState = { message: string | null };
 
-export type InviteResult = { token: string } | { message: string };
+export type InviteResult = { id: string; token: string } | { message: string };
 
 /** Makes an invite link for the signed-in user's album. */
 export async function makeInvite(names: { ownerName: unknown; inviteeName: unknown }): Promise<InviteResult> {
@@ -25,9 +34,31 @@ export async function makeInvite(names: { ownerName: unknown; inviteeName: unkno
   try {
     const invite = await createInvite(await createClient(), { ownerName, inviteeName });
     revalidatePath("/family");
-    return { token: invite.token };
+    return { id: invite.id, token: invite.token };
   } catch (error) {
     return { message: error instanceof Error ? error.message : "Making the invite failed. Try again." };
+  }
+}
+
+/** Shows (preview) or sends the email for one of the user's invites. */
+export async function emailAlbumInvite(
+  email: { inviteId: unknown; email: unknown },
+  preview: unknown,
+): Promise<EmailResult> {
+  await getCurrentUser();
+  const { inviteId, email: to } = email ?? {};
+  if (typeof inviteId !== "string" || typeof to !== "string" || typeof preview !== "boolean") {
+    return { message: "Refresh the page and try again." };
+  }
+  try {
+    const supabase = await createClient();
+    if (preview) {
+      return await previewAlbumEmail(supabase, { inviteId, email: to });
+    }
+    await sendAlbumEmail(supabase, { inviteId, email: to });
+    return { subject: "", text: "" };
+  } catch (error) {
+    return { message: error instanceof Error ? error.message : "The email couldn't be sent. Try again." };
   }
 }
 

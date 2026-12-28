@@ -6,8 +6,10 @@ import {
   getChallenge,
   listEntriesWithPhotos,
   listFamilyAlbums,
+  listSharedHeirlooms,
   parseFilter,
   parseSort,
+  sharedHeirloomLabel,
   type EntryWithPhoto,
 } from "@app/shared";
 import Form from "next/form";
@@ -64,12 +66,18 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
   const challengePromise = getChallenge(supabase).catch(() => null);
   // Albums relatives have shared with this user; left out if loading fails.
   const familyPromise = listFamilyAlbums(supabase, user.id).catch(() => []);
+  const heirloomsPromise = listSharedHeirlooms(supabase).catch(() => []);
   try {
     entries = await listEntriesWithPhotos(supabase, { ownerId: user.id, search, sort, filter });
   } catch (err) {
     error = err instanceof Error ? err.message : "Couldn't load entries.";
   }
-  const [total, challenge, familyAlbums] = await Promise.all([totalPromise, challengePromise, familyPromise]);
+  const [total, challenge, familyAlbums, sharedHeirlooms] = await Promise.all([
+    totalPromise,
+    challengePromise,
+    familyPromise,
+    heirloomsPromise,
+  ]);
 
   return (
     <>
@@ -92,10 +100,15 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
           <Link href="/family" className="link">
             Share with family
           </Link>
-          {familyAlbums.length > 0 && <span className="text-muted">Shared with you:</span>}
+          {familyAlbums.length + sharedHeirlooms.length > 0 && <span className="text-muted">Shared with you:</span>}
           {familyAlbums.map((album) => (
             <Link key={album.ownerId} href={`/albums/${album.ownerId}`} className="link">
               {albumTitle(album.ownerName)}
+            </Link>
+          ))}
+          {sharedHeirlooms.map((heirloom) => (
+            <Link key={heirloom.entryId} href={`/entries/${heirloom.entryId}`} className="link">
+              {sharedHeirloomLabel(heirloom)}
             </Link>
           ))}
         </p>

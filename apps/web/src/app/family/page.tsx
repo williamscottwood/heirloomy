@@ -19,6 +19,7 @@ import { PageTitle, SiteFooter, SiteHeader } from "../album-header";
 import { cancelAlbumInvite, removeFamilyMember } from "./actions";
 import { ConfirmSubmit } from "./confirm-button";
 import { InviteMaker } from "./invite-maker";
+import { EmailInvite } from "./email-invite";
 import { OpenInviteLink } from "./open-invite-link";
 
 /**
@@ -131,7 +132,12 @@ async function Family() {
                       />
                     </form>
                   </div>
-                  {!expired && <OpenInviteLink token={invite.token} ownerName={invite.ownerName} />}
+                  {!expired && (
+                    <>
+                      <OpenInviteLink token={invite.token} ownerName={invite.ownerName} />
+                      <EmailInvite inviteId={invite.id} />
+                    </>
+                  )}
                 </li>
               );
             })}

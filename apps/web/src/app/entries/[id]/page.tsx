@@ -1,6 +1,9 @@
 import {
+  canLetThemKnow,
   familyMemories,
+  getEntryInvite,
   getEntryWithPhoto,
+  lastOwnerName,
   listFamilyAlbums,
   nextRecordingPosition,
   ownerRecordings,
@@ -23,6 +26,7 @@ import { FamilyMemories } from "../../family-memories";
 import { Recordings } from "../../recordings";
 
 import { AddMemory } from "./add-memory";
+import { LetThemKnow } from "./let-them-know";
 
 /**
  * One heirloom, read-only: /entries/<id>. A calm page to look and listen;
@@ -57,7 +61,8 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
   if (!entry) {
     notFound();
   }
-  // Someone else's entry is only readable through a shared family album (RLS).
+  // Someone else's entry is only readable through a shared family album, or
+  // when it was shared on its own with "Let them know" (RLS).
   const mine = entry.user_id === user.id;
   // The owner's own takes play beside the story; relatives' memories are
   // listed separately under Family memories.
@@ -66,16 +71,22 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
   const recordingUrls = own.flatMap((r) => (r.audioUrl ? [r.audioUrl] : []));
   const count = own.length;
   // For a relative: the name the owner gave them, to fill in "Who's telling it?".
-  const memberName = mine
-    ? null
-    : ((await listFamilyAlbums(supabase, user.id).catch(() => [])).find((a) => a.ownerId === entry.user_id)
-        ?.memberName ?? null);
+  const membership = mine
+    ? undefined
+    : (await listFamilyAlbums(supabase, user.id).catch(() => [])).find((a) => a.ownerId === entry.user_id);
+  // For the owner: who this heirloom is shared with, if anyone.
+  const [invite, savedOwnerName] = mine
+    ? await Promise.all([
+        getEntryInvite(supabase, entry.id).catch(() => null),
+        lastOwnerName(supabase, user.id).catch(() => null),
+      ])
+    : [null, null];
 
   return (
     <article className="flex flex-col gap-4 w-full max-w-2xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href={mine ? "/" : `/albums/${entry.user_id}`} className="link">
-          {mine ? "← Back to your heirlooms" : "← Back to the family album"}
+        <Link href={membership ? `/albums/${entry.user_id}` : "/"} className="link">
+          {membership ? "← Back to the family album" : "← Back to your heirlooms"}
         </Link>
         {/* Family members (view-only) get no Edit button. */}
         {mine && (
@@ -107,7 +118,15 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
 
       <EntryDetailsList info={entry} />
 
-      <WishBox wish={entry.wish} ownerView={mine} />
+      <WishBox wish={entry.wish} ownerView={mine} invite={invite} />
+      {mine && (invite || canLetThemKnow(entry.wish)) && (
+        <LetThemKnow
+          entryId={entry.id}
+          recipient={canLetThemKnow(entry.wish) ? entry.wish.recipient : null}
+          savedOwnerName={savedOwnerName}
+          invite={invite}
+        />
+      )}
 
       <p className="text-sm text-muted">Added {new Date(entry.created_at).toLocaleDateString()}</p>
 
@@ -125,12 +144,13 @@ async function EntryView({ params }: { params: PageProps<"/entries/[id]">["param
       )}
 
       <FamilyMemories entryId={entry.id} memories={memories} viewerId={user.id} viewerIsOwner={mine} />
-      {!mine && (
+      {/* Only relatives the whole album is shared with can add memories. */}
+      {membership && (
         <AddMemory
           entryId={entry.id}
           ownerId={entry.user_id}
           firstPosition={nextRecordingPosition(entry.recordings)}
-          defaultSpeaker={memberName}
+          defaultSpeaker={membership.memberName}
         />
       )}
     </article>
