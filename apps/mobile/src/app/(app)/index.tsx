@@ -1,6 +1,7 @@
 import {
   DEFAULT_SORT,
   FILTER_OPTIONS,
+  PRIVACY_URL,
   SORT_OPTIONS,
   albumTitle,
   sharedHeirloomLabel,
@@ -13,6 +14,7 @@ import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   FlatList,
+  Linking,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -206,6 +208,16 @@ export default function Home() {
           {error && <AppText>{error}</AppText>}
         </View>
       }
+      ListFooterComponent={
+        <View style={[styles.links, styles.footer]}>
+          <Pressable onPress={() => void Linking.openURL(PRIVACY_URL)} accessibilityRole="link" hitSlop={8}>
+            <AppText style={styles.link}>Privacy policy</AppText>
+          </Pressable>
+          <Pressable onPress={() => router.push("/delete-account")} accessibilityRole="button" hitSlop={8}>
+            <AppText style={styles.link}>Delete my account</AppText>
+          </Pressable>
+        </View>
+      }
       ListEmptyComponent={
         loading ? undefined : (
           <AppText style={styles.empty}>
@@ -244,6 +256,7 @@ const styles = StyleSheet.create({
   searchInput: { ...inputStyle, paddingVertical: 10 },
   links: { flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
   link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4 },
+  footer: { justifyContent: "center", marginTop: 24, marginBottom: 16 },
   signOutLink: {
     fontSize: FONT_SIZE.small,
     color: COLORS.accent,

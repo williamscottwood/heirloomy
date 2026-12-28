@@ -1,6 +1,6 @@
-import { RESET_SENT_MESSAGE, requestPasswordReset, validateNewPassword } from "@app/shared";
+import { PRIVACY_URL, RESET_SENT_MESSAGE, requestPasswordReset, validateNewPassword } from "@app/shared";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { supabase } from "../lib/supabase";
 import { AppButton, AppText, COLORS, inputStyle } from "../ui";
@@ -84,6 +84,9 @@ export default function SignIn() {
       <AppButton title="Create account" onPress={() => run("sign-up")} disabled={!canSubmit} />
       <Pressable onPress={() => void forgot()} disabled={busy} accessibilityRole="button" hitSlop={10}>
         <AppText style={styles.link}>Forgot password?</AppText>
+      </Pressable>
+      <Pressable onPress={() => void Linking.openURL(PRIVACY_URL)} accessibilityRole="link" hitSlop={10}>
+        <AppText style={styles.link}>Privacy policy</AppText>
       </Pressable>
       {busy && <ActivityIndicator />}
       {message && <AppText>{message}</AppText>}
