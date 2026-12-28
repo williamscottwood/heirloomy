@@ -20,7 +20,7 @@ export default function JoinPage({ params }: PageProps<"/join/[token]">) {
     <>
       <SiteHeader>
         <Suspense fallback={null}>
-          <AccountMenu />
+          <AccountMenu openToAll />
         </Suspense>
       </SiteHeader>
       <main className="flex flex-1 flex-col items-center gap-4 px-6 py-8">
