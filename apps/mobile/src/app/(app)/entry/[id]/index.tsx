@@ -1,4 +1,4 @@
-import { ownerRecordings } from "@app/shared";
+import { canLetThemKnow, ownerRecordings, type AlbumMember, type EntryInvite } from "@app/shared";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -7,9 +7,10 @@ import { AddMemory } from "../../../../AddMemory";
 import { useSession } from "../../../../ctx";
 import { EntryDetailsList } from "../../../../EntryDetailsList";
 import { FamilyMemories } from "../../../../FamilyMemories";
+import { LetThemKnow } from "../../../../LetThemKnow";
 import { WishBox } from "../../../../WishBox";
 import { ImportanceNumber } from "../../../../ImportanceNumber";
-import { familyAlbums, getEntry, type EntryWithPhoto } from "../../../../lib/entries";
+import { familyAlbums, getEntry, heirloomInvite, savedOwnerName, type EntryWithPhoto } from "../../../../lib/entries";
 import { PhotoGallery } from "../../../../PhotoGallery";
 import { PlayAllButton } from "../../../../PlayAllButton";
 import { RecordingsPlayer } from "../../../../RecordingsPlayer";
@@ -27,14 +28,18 @@ export default function EntryScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const [showRecordings, setShowRecordings] = useState(false);
   const { session } = useSession();
-  // Someone else's entry is only readable through a shared family album:
-  // view-only, so no Edit. Unknown until loaded.
+  // Someone else's entry is only readable through a shared family album, or
+  // when it was shared on its own with "Let them know": view-only, so no Edit. Unknown until loaded.
   const mine = !entry || entry.user_id === session?.user.id;
   // Bumped to reload after a family memory is added or deleted.
   const [reloads, setReloads] = useState(0);
   const reload = () => setReloads((n) => n + 1);
-  // A relative's name as the owner knows them, for "Who's telling it?".
-  const [memberName, setMemberName] = useState<string | null>(null);
+  // Set when the whole album is shared with this user (they may add
+  // memories); carries the name the owner gave them.
+  const [membership, setMembership] = useState<AlbumMember | null>(null);
+  // For the owner: who this heirloom is shared with by "Let them know".
+  const [invite, setInvite] = useState<EntryInvite | null>(null);
+  const [ownName, setOwnName] = useState<string | null>(null);
   const ownerId = entry?.user_id;
   const userId = session?.user.id;
   useEffect(() => {
@@ -42,13 +47,27 @@ export default function EntryScreen() {
     let cancelled = false;
     familyAlbums(userId)
       .then((albums) => {
-        if (!cancelled) setMemberName(albums.find((album) => album.ownerId === ownerId)?.memberName ?? null);
+        if (!cancelled) setMembership(albums.find((album) => album.ownerId === ownerId) ?? null);
       })
-      .catch(() => undefined); // only a convenience
+      .catch(() => undefined); // "Add your memory" is left out
     return () => {
       cancelled = true;
     };
   }, [ownerId, userId]);
+  useEffect(() => {
+    if (!entry || !userId || entry.user_id !== userId) return;
+    let cancelled = false;
+    Promise.all([heirloomInvite(entry.id).catch(() => null), savedOwnerName(userId).catch(() => null)])
+      .then(([loadedInvite, name]) => {
+        if (cancelled) return;
+        setInvite(loadedInvite);
+        setOwnName(name);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [entry, userId]);
 
   // Reloads whenever the screen comes into view, e.g. back from Edit after
   // saving. This also refreshes the signed URLs, which expire.
@@ -132,7 +151,16 @@ export default function EntryScreen() {
 
               <EntryDetailsList info={entry} />
 
-              <WishBox wish={entry.wish} ownerView={mine} />
+              <WishBox wish={entry.wish} ownerView={mine} invite={invite} />
+              {mine && (invite || canLetThemKnow(entry.wish)) && (
+                <LetThemKnow
+                  entryId={entry.id}
+                  recipient={canLetThemKnow(entry.wish) ? entry.wish.recipient : null}
+                  savedOwnerName={ownName}
+                  invite={invite}
+                  onChanged={reload}
+                />
+              )}
 
               <AppText muted>Added {new Date(entry.created_at).toLocaleDateString()}</AppText>
 
@@ -158,12 +186,13 @@ export default function EntryScreen() {
               {showRecordings && <RecordingsPlayer recordings={ownTakes} />}
 
               <FamilyMemories entry={entry} userId={userId} onChanged={reload} />
-              {!mine && (
+              {/* Only relatives the whole album is shared with can add memories. */}
+              {!mine && membership && (
                 <AddMemory
                   entryId={entry.id}
                   ownerId={entry.user_id}
                   firstPosition={entry.recordings.reduce((max, r) => Math.max(max, r.position + 1), 0)}
-                  defaultSpeaker={memberName}
+                  defaultSpeaker={membership.memberName}
                   onSaved={reload}
                 />
               )}

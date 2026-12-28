@@ -1,14 +1,14 @@
-import { describeWish, type Wish } from "@app/shared";
+import { describeWish, wishAudience, type EntryInvite, type Wish } from "@app/shared";
 import { StyleSheet, View } from "react-native";
 
 import { AppText, COLORS, FONT_SIZE } from "./ui";
 
 /**
  * The wish on an heirloom's screen, framed; nothing when there is none.
- * The owner also sees whether family can see it; family members only ever
- * get wishes the owner shared.
+ * The owner also sees who else can see it; other people only ever get
+ * wishes the owner shared with them.
  */
-export function WishBox({ wish, ownerView = true }: { wish: Wish | null; ownerView?: boolean }) {
+export function WishBox({ wish, ownerView = true, invite = null }: { wish: Wish | null; ownerView?: boolean; invite?: EntryInvite | null }) {
   if (!wish) {
     return null;
   }
@@ -25,7 +25,7 @@ export function WishBox({ wish, ownerView = true }: { wish: Wish | null; ownerVi
       )}
       {ownerView && (
         <AppText muted style={styles.who}>
-          {wish.family_can_see ? "Family you share with can see this wish." : "Only you can see this wish."}
+          {wishAudience(wish, invite)}
         </AppText>
       )}
     </View>

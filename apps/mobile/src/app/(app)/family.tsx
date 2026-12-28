@@ -20,6 +20,7 @@ import {
   openInvites,
   savedOwnerName,
 } from "../../lib/entries";
+import { EmailInvite } from "../../EmailInvite";
 import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "../../ui";
 
 /**
@@ -39,7 +40,7 @@ export default function FamilyScreen() {
   const [ownerName, setOwnerName] = useState("");
   const [inviteeName, setInviteeName] = useState("");
   const [making, setMaking] = useState(false);
-  const [madeLink, setMadeLink] = useState<string | null>(null);
+  const [made, setMade] = useState<{ id: string; link: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -83,7 +84,7 @@ export default function FamilyScreen() {
     try {
       const invite = await makeInvite({ ownerName, inviteeName: inviteeName.trim() || null });
       const link = inviteUrl(invite.token);
-      setMadeLink(link);
+      setMade({ id: invite.id, link });
       void load();
       await shareLink(link, ownerName.trim());
     } catch (error) {
@@ -141,7 +142,7 @@ export default function FamilyScreen() {
 
       {!formOpen ? (
         <AppButton title="Invite someone" onPress={() => setFormOpen(true)} />
-      ) : madeLink ? (
+      ) : made ? (
         <View style={styles.box}>
           <AppText style={styles.heading}>
             Your invite link is ready
@@ -149,10 +150,11 @@ export default function FamilyScreen() {
           <AppText>
             It works once, for {INVITE_LIFETIME_TEXT}. They open it on the website to see your album.
           </AppText>
-          <AppButton title="Share the link again" onPress={() => void shareLink(madeLink, ownerName.trim())} />
+          <AppButton title="Share the link again" onPress={() => void shareLink(made.link, ownerName.trim())} />
+          <EmailInvite inviteId={made.id} />
           <Pressable
             onPress={() => {
-              setMadeLink(null);
+              setMade(null);
               setInviteeName("");
             }}
             accessibilityRole="button"

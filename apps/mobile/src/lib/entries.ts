@@ -8,15 +8,27 @@ import {
   lastOwnerName,
   listAlbumMembers,
   listFamilyAlbums,
+  listSharedHeirlooms,
+  previewAlbumEmail,
+  previewHeirloomEmail,
+  sendAlbumEmail,
+  sendHeirloomEmail,
+  stopSharingEntry,
   listOpenInvites,
   removeAlbumMember,
+  type AlbumEmail,
   type AlbumInvite,
+  type EmailPreview,
+  type EntryInvite,
+  type HeirloomEmail,
+  type SharedHeirloom,
   type AlbumMember,
   createEntry,
   deleteEntry,
   deleteExtraPhoto,
   deleteRecording,
   getChallenge,
+  getEntryInvite,
   getEntryWithPhoto,
   pickForChallenge,
   removeChallengePick,
@@ -228,6 +240,43 @@ export function familyAlbums(memberId: string): Promise<AlbumMember[]> {
 /** Ends a membership: the owner removing someone, or a member leaving. */
 export function endMembership(membership: { ownerId: string; memberId: string }): Promise<void> {
   return removeAlbumMember(supabase, membership);
+}
+
+// ---------------------------------------------------------------------------
+// Invitation emails: see packages/shared/src/entry-invites.ts.
+// ---------------------------------------------------------------------------
+
+/** Who one of the user's heirlooms is shared with by "Let them know", or null. */
+export function heirloomInvite(entryId: string): Promise<EntryInvite | null> {
+  return getEntryInvite(supabase, entryId);
+}
+
+/** Ends that person's access. */
+export function stopSharingHeirloom(inviteId: string): Promise<void> {
+  return stopSharingEntry(supabase, inviteId);
+}
+
+/** The "Let them know" email as it would be sent; sends nothing. */
+export function heirloomEmailPreview(email: HeirloomEmail): Promise<EmailPreview> {
+  return previewHeirloomEmail(supabase, email);
+}
+
+export function emailHeirloom(email: HeirloomEmail): Promise<void> {
+  return sendHeirloomEmail(supabase, email);
+}
+
+/** The album invite email as it would be sent; sends nothing. */
+export function albumEmailPreview(email: AlbumEmail): Promise<EmailPreview> {
+  return previewAlbumEmail(supabase, email);
+}
+
+export function emailAlbumInvite(email: AlbumEmail): Promise<void> {
+  return sendAlbumEmail(supabase, email);
+}
+
+/** Heirlooms people have shared with this user one by one. */
+export function sharedHeirlooms(): Promise<SharedHeirloom[]> {
+  return listSharedHeirlooms(supabase);
 }
 
 /** How many entries are in an album in total, whatever is showing. */

@@ -3,9 +3,11 @@ import {
   FILTER_OPTIONS,
   SORT_OPTIONS,
   albumTitle,
+  sharedHeirloomLabel,
   type AlbumMember,
   type EntrySort,
   type ImportanceFilter,
+  type SharedHeirloom,
 } from "@app/shared";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -22,7 +24,7 @@ import {
 import { ChoiceRow } from "../../ChoiceRow";
 import { EntryTile } from "../../EntryTile";
 import { useSession } from "../../ctx";
-import { countAllEntries, familyAlbums, listEntries, loadChallenge, type EntryWithPhoto } from "../../lib/entries";
+import { countAllEntries, familyAlbums, listEntries, loadChallenge, sharedHeirlooms, type EntryWithPhoto } from "../../lib/entries";
 import { supabase } from "../../lib/supabase";
 import { ThreeForFree } from "../../ThreeForFree";
 import { AppButton, AppText, COLORS, FONT_SIZE, inputStyle } from "../../ui";
@@ -52,6 +54,7 @@ export default function Home() {
   const [challenge, setChallenge] = useState({ picked: 0, done: 0 });
   // Albums relatives have shared with this user; empty if loading fails.
   const [shared, setShared] = useState<AlbumMember[]>([]);
+  const [heirlooms, setHeirlooms] = useState<SharedHeirloom[]>([]);
 
   const userId = session?.user.id;
 
@@ -65,11 +68,13 @@ export default function Home() {
       // The challenge card shows "not started" if its progress fails to load.
       const challengePromise = loadChallenge().catch(() => null);
       const sharedPromise = familyAlbums(userId).catch(() => []);
+      const heirloomsPromise = sharedHeirlooms().catch(() => []);
       setEntries(await listEntries({ ownerId: userId, search: activeSearch, sort, filter }));
       setTotal(await totalPromise);
       const progress = await challengePromise;
       setChallenge({ picked: progress?.picks.length ?? 0, done: progress?.doneCount ?? 0 });
       setShared(await sharedPromise);
+      setHeirlooms(await heirloomsPromise);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't load entries.");
     } finally {
@@ -149,6 +154,16 @@ export default function Home() {
                 hitSlop={8}
               >
                 <AppText style={styles.link}>{albumTitle(album.ownerName)}</AppText>
+              </Pressable>
+            ))}
+            {heirlooms.map((heirloom) => (
+              <Pressable
+                key={heirloom.entryId}
+                onPress={() => router.push({ pathname: "/entry/[id]", params: { id: heirloom.entryId } })}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <AppText style={styles.link}>{sharedHeirloomLabel(heirloom)}</AppText>
               </Pressable>
             ))}
           </View>
