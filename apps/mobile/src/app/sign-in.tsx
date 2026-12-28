@@ -1,8 +1,9 @@
+import { RESET_SENT_MESSAGE, requestPasswordReset, validateNewPassword } from "@app/shared";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { supabase } from "../lib/supabase";
-import { AppButton, AppText, inputStyle } from "../ui";
+import { AppButton, AppText, COLORS, inputStyle } from "../ui";
 
 // No navigation here: when sign-in succeeds the session changes and the
 // guard in _layout.tsx switches to the signed-in screens automatically.
@@ -13,6 +14,11 @@ export default function SignIn() {
   const [message, setMessage] = useState<string | null>(null);
 
   async function run(action: "sign-in" | "sign-up") {
+    const invalid = action === "sign-up" ? validateNewPassword(password) : null;
+    if (invalid) {
+      setMessage(invalid);
+      return;
+    }
     setBusy(true);
     setMessage(null);
     const credentials = { email: email.trim(), password };
@@ -27,6 +33,24 @@ export default function SignIn() {
     } else if (action === "sign-up" && !data.session) {
       // Only happens if "Confirm email" is still on in the Supabase dashboard.
       setMessage("Check your email to confirm your account, then sign in.");
+    }
+  }
+
+  // The emailed link opens the website, where they choose a new password.
+  async function forgot() {
+    if (!email.trim()) {
+      setMessage("Type your email address above, then tap Forgot password? again.");
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      await requestPasswordReset(supabase, email);
+      setMessage(`${RESET_SENT_MESSAGE} Then come back here and sign in with it.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Try again in a few minutes.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -58,6 +82,9 @@ export default function SignIn() {
       />
       <AppButton title="Sign in" onPress={() => run("sign-in")} disabled={!canSubmit} />
       <AppButton title="Create account" onPress={() => run("sign-up")} disabled={!canSubmit} />
+      <Pressable onPress={() => void forgot()} disabled={busy} accessibilityRole="button" hitSlop={10}>
+        <AppText style={styles.link}>Forgot password?</AppText>
+      </Pressable>
       {busy && <ActivityIndicator />}
       {message && <AppText>{message}</AppText>}
     </View>
@@ -73,5 +100,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   input: inputStyle,
+  link: { color: COLORS.accent, textDecorationLine: "underline", paddingVertical: 4, textAlign: "center" },
   tagline: { textAlign: "center", marginBottom: 12 },
 });
