@@ -4,7 +4,10 @@
 // Provider: Deepgram Nova-3, pre-recorded endpoint (one request per clip).
 // Docs: https://developers.deepgram.com/reference/speech-to-text/listen-pre-recorded
 
-const DEEPGRAM_URL = "https://api.deepgram.com/v1/listen?model=nova-3&language=en&smart_format=true";
+// mip_opt_out keeps recordings out of Deepgram's model training: they are held
+// only while being transcribed. The privacy policy promises this; keep it.
+// https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program
+const DEEPGRAM_URL = "https://api.deepgram.com/v1/listen?model=nova-3&language=en&smart_format=true&mip_opt_out=true";
 
 export class TranscriptionError extends Error {}
 
