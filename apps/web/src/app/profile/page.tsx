@@ -9,6 +9,8 @@ import { AccountMenu } from "../account-menu";
 import { signOut } from "../actions";
 import { PageTitle, SiteFooter, SiteHeader } from "../album-header";
 
+import { ChangePassword } from "./change-password";
+
 /** Your profile: account facts, sharing, Sign out and, for administrators only, the admin link. */
 export default function ProfilePage() {
   return (
@@ -79,6 +81,7 @@ async function Profile() {
           </button>
         </form>
       </div>
+      <ChangePassword />
     </div>
   );
 }

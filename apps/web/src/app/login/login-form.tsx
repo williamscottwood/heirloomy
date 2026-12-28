@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 
 import { authenticate, type LoginState } from "./actions";
@@ -67,6 +68,12 @@ export function LoginForm({ next = null }: { next?: string | null }) {
         {pending && <span className="text-muted">Working...</span>}
       </div>
       {state.message && <p role="status">{state.message}</p>}
+      <Link
+        href={next ? `/forgot-password?next=${encodeURIComponent(next)}` : "/forgot-password"}
+        className="link self-start"
+      >
+        Forgot password?
+      </Link>
     </form>
   );
 }

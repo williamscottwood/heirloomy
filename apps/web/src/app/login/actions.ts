@@ -1,5 +1,6 @@
 "use server";
 
+import { validateNewPassword } from "@app/shared";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,10 @@ export async function authenticate(_prev: LoginState, formData: FormData): Promi
 
   if (!email || !password) {
     return { message: "Enter an email and password." };
+  }
+  const invalid = intent === "sign-up" ? validateNewPassword(password) : null;
+  if (invalid) {
+    return { message: invalid };
   }
 
   const supabase = await createClient();
