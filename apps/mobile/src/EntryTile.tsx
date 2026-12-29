@@ -6,10 +6,12 @@ import type { EntryWithPhoto } from "./lib/entries";
 import { PlayAllButton } from "./PlayAllButton";
 import { SeeMoreText } from "./SeeMoreText";
 import { AppText, COLORS } from "./ui";
+import { WishBadge } from "./WishBadge";
 
 /**
  * One photo in the grid. Tapping the tile opens the entry; the round button
- * on the photo (only when it has recordings) plays them without opening it.
+ * on the photo (only when it has recordings) plays them without opening it,
+ * and the gift box (only when it has a wish) shows the wish in a pop-up.
  */
 export function EntryTile({
   entry,
@@ -37,6 +39,7 @@ export function EntryTile({
         )}
         {/* Importance: just the number, bigger and bolder the more it matters. */}
         <ImportanceNumber importance={entry.importance} style={styles.numberOnPhoto} />
+        <WishBadge wish={entry.wish} title={entry.title} style={styles.wishOnPhoto} />
         <PlayAllButton sources={sources} size={44} style={styles.playOnPhoto} />
       </View>
       {!!entry.title && (
@@ -73,5 +76,6 @@ const styles = StyleSheet.create({
   photo: { width: "100%", aspectRatio: 1, borderRadius: 8, backgroundColor: COLORS.photoBackground },
   photoMissing: { backgroundColor: COLORS.line },
   playOnPhoto: { position: "absolute", right: 8, bottom: 8 },
+  wishOnPhoto: { position: "absolute", right: 8, top: 8 },
   numberOnPhoto: { position: "absolute", left: 6, top: 6 },
 });
