@@ -34,7 +34,7 @@ export type EntryWithPhoto = Entry & {
   photoUrl: string | null;
   recordings: RecordingWithUrl[];
   extraPhotos: ExtraPhotoWithUrl[];
-  /** The keepsake wish; only loaded for a single entry (null in lists). */
+  /** The keepsake wish; null when there is none, or it isn't shared with the viewer (RLS). */
   wish: Wish | null;
 };
 
@@ -51,7 +51,7 @@ type EntryRow = Entry & {
 // The entry's columns plus its recordings, fetched in the same request
 // (PostgREST follows the entry_recordings.entry_id foreign key).
 const ENTRY_SELECT =
-  "id, user_id, image_path, description, source, created_at, importance, title, original_owner, era, origin, entry_recordings(id, audio_path, duration_ms, position, speaker, added_by, transcript, created_at)";
+  "id, user_id, image_path, description, source, created_at, importance, title, original_owner, era, origin, entry_recordings(id, audio_path, duration_ms, position, speaker, added_by, transcript, created_at), entry_wishes(action, recipient, note, family_can_see)";
 
 /** Signs many paths in one bucket at once; a failure just means no URLs. */
 async function signPaths(
@@ -106,7 +106,7 @@ export async function getEntryWithPhoto(
 ): Promise<EntryWithPhoto | null> {
   const { data, error } = await client
     .from("entries")
-    .select(`${ENTRY_SELECT}, entry_photos(id, image_path, caption, position), entry_wishes(action, recipient, note, family_can_see)`)
+    .select(`${ENTRY_SELECT}, entry_photos(id, image_path, caption, position)`)
     .eq("id", id)
     .maybeSingle();
   if (error) {
