@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ImportanceNumber } from "./importance-number";
 import { PlayAllButton } from "./play-all-button";
 import { SeeMoreText } from "./see-more";
+import { WishBadge } from "./wish-badge";
 
 /**
  * One heirloom in an album grid (your own, or a family album shared with
@@ -30,6 +31,8 @@ export function AlbumEntry({ entry }: { entry: EntryWithPhoto }) {
         </Link>
         {/* Importance: just the number, bigger and bolder the more it matters. */}
         <ImportanceNumber importance={entry.importance} className="absolute left-2 top-2" />
+        {/* A gift box when it has a wish; opens the wish without leaving the album. */}
+        <WishBadge wish={entry.wish} title={entry.title} className="absolute right-2 top-2" />
         {/* Plays this photo's recordings right here, without opening it. */}
         <PlayAllButton sources={recordingUrls} small className="absolute right-2 bottom-2" />
       </div>
